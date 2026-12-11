@@ -1,59 +1,67 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-import { BookOpen, Star, User, Users } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
 import ContentTab from "./ContentTab";
 import DescriptionTab from "./DescriptionTab";
-import ReviewTab from "./ReviewTab";
 import InstructorTab from "./InstructorTab";
+import ReviewTab from "./ReviewTab";
 
-function TabsInCourseDetails({ course, lessons }) {
-  // console.log("course:", JSON.stringify(course, null, 2));
-  // console.log("lessons:", JSON.stringify(lessons, null, 2));
+function TabsInCourseDetails({
+  course,
+  lessons = [],
+  isEnrolled = false,
+  whatYouWillLearn = [],
+  requirements = [],
+}) {
   return (
-    <div className="container mt-10">
-      <Tabs defaultValue="content" className=" ">
-        <TabsList className="mb-3 grid mx-auto lg:mx-0 grid-cols-1 sm:grid-cols-4">
+    <section className="container mt-10 md:mt-14">
+      <Tabs defaultValue="content" className="w-full">
+        <TabsList className="w-full sm:w-auto h-auto flex flex-wrap justify-start gap-1.5 rounded-2xl bg-muted/80 p-1.5 mb-8">
           <TabsTrigger
-            className="text-lg p-2 w-[350px] sm:w-full"
             value="content"
+            className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
           >
-            Course Content
+            Curriculum ({lessons.length})
           </TabsTrigger>
           <TabsTrigger
-            className="text-lg p-2 w-[350px] sm:w-full"
             value="description"
+            className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
           >
-            Description
+            Overview
           </TabsTrigger>
           <TabsTrigger
-            className="text-lg p-2 w-[350px] sm:w-full"
-            value="reviews"
-          >
-            Reviews
-          </TabsTrigger>
-          <TabsTrigger
-            className="text-lg p-2 w-[350px] sm:w-full"
             value="instructor"
+            className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
           >
             Instructor
           </TabsTrigger>
+          <TabsTrigger
+            value="reviews"
+            className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
+          >
+            Reviews
+          </TabsTrigger>
         </TabsList>
+
         <TabsContent value="content">
-          <ContentTab lessons={lessons} />
+          <ContentTab lessons={lessons} isEnrolled={isEnrolled} />
         </TabsContent>
+
         <TabsContent value="description">
-          <DescriptionTab course={course} />
+          <DescriptionTab
+            course={course}
+            whatYouWillLearn={whatYouWillLearn}
+            requirements={requirements}
+          />
         </TabsContent>
-        <TabsContent value="reviews">
-          <ReviewTab course={course} />
-        </TabsContent>
+
         <TabsContent value="instructor">
           <InstructorTab course={course} />
         </TabsContent>
+
+        <TabsContent value="reviews">
+          <ReviewTab course={course} />
+        </TabsContent>
       </Tabs>
-    </div>
+    </section>
   );
 }
 

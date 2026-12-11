@@ -1,34 +1,42 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import { XCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ShoppingCart, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const PaymentFailed = () => {
-  const navigate = useNavigate();
-
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4 text-center">
-      <div className="bg-white p-8 rounded-2xl shadow-md max-w-md w-full">
-        <div className="flex flex-col items-center mb-6">
-          <XCircle className="text-red-500" size={48} />
-          <h1 className="text-2xl font-bold text-gray-800 mt-4">
-            Payment Failed
-          </h1>
-          <p className="text-gray-600 mt-2">
-            We couldn't process your payment. Please try again or return to the
-            homepage.
-          </p>
+    <div className="min-h-[70dvh] flex items-center justify-center px-4 py-16">
+      <div className="rounded-3xl border bg-card p-8 sm:p-10 shadow-sm max-w-md w-full text-center">
+        <div className="size-14 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-4">
+          <XCircle className="size-8" />
         </div>
-        <div className="flex gap-4 justify-center">
-          <button
-            onClick={() => navigate(-1)}
-            className="px-5 py-2 rounded-lg bg-red-500 text-white hover:bg-red-600 transition font-medium">
-            Try Again
-          </button>
-          <button
-            onClick={() => navigate("/")}
-            className="px-5 py-2 rounded-lg bg-gray-200 text-gray-800 hover:bg-gray-300 transition font-medium">
-            Return Home
-          </button>
+
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold mb-2">
+          Payment Not Completed
+        </h1>
+        <p className="text-sm text-muted-foreground mb-7 leading-relaxed">
+          Your payment was cancelled or declined by the provider. No charges
+          were finalized, and your saved cart items are still waiting for you.
+        </p>
+
+        <div className="space-y-2.5">
+          <Button asChild size="lg" className="w-full rounded-xl">
+            <Link to="/cart">
+              <ShoppingCart className="size-4" />
+              Return to Cart &amp; Try Again
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="w-full rounded-xl"
+          >
+            <Link to="/">
+              <ArrowLeft className="size-4" />
+              Return Home
+            </Link>
+          </Button>
         </div>
       </div>
     </div>

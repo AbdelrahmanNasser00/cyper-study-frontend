@@ -1,159 +1,306 @@
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "sonner";
 import {
-  BookOpen,
+  Award,
+  CheckCircle2,
   Clock,
-  FileVideo,
   Heart,
-  Users,
-  ShoppingCart,
-  Download,
-  InfinityIcon,
+  Infinity as InfinityIcon,
+  LayoutDashboard,
   PlayCircle,
+  ShoppingCart,
+  TvMinimalPlay,
 } from "lucide-react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAddToCartMutation } from "@/services/cartApi";
-import { useAddToWishlistMutation } from "@/services/wishlistApi"; // Import the mutation
-
-import { useDispatch } from "react-redux";
-import { addToCart } from "@/store/Slices/cartSlice"; // Add this import
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { useAddToCartMutation, useGetCartQuery } from "@/services/cartApi";
+import {
+  useAddToWishlistMutation,
+  useGetWishlistQuery,
+  useRemoveFromWishlistMutation,
+} from "@/services/wishlistApi";
+import { addToCart } from "@/store/Slices/cartSlice";
+import {
+  selectIsAuthenticated,
+  selectIsInstructor,
+  selectIsStudent,
+} from "@/store/Slices/authSlice";
+import { COURSE_FALLBACK_IMAGE } from "@/utils/constants";
+import {
+  formatPrice,
+  getNumericPrice,
+  handleCourseImageError,
+} from "@/utils/courseHelpers";
 
 function SmallCardDetails({
+  courseId,
+  title,
+  thumbnail,
   price,
   discountedPrice,
-  isEnrolled,
+  isEnrolled = false,
   progress,
-  courseId,
-  title, // Add title prop
+  lessonsCount = 0,
+  durationDisplay = "Self-paced",
 }) {
-  const [addToCartApi] = useAddToCartMutation();
-  const [addToWishlistApi] = useAddToWishlistMutation(); // Add this
-  const dispatch = useDispatch(); // Add this
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleAction = async () => {
-    // Make async
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const isStudent = useSelector(selectIsStudent);
+  const isInstructor = useSelector(selectIsInstructor);
+
+  const [addToCartApi, { isLoading: isAddingCart }] = useAddToCartMutation();
+  const [addToWishlistApi, { isLoading: isAddingWish }] =
+    useAddToWishlistMutation();
+  const [removeFromWishlistApi, { isLoading: isRemovingWish }] =
+    useRemoveFromWishlistMutation();
+
+  const { data: wishlistData } = useGetWishlistQuery(undefined, {
+    skip: !isAuthenticated || !isStudent,
+  });
+
+  const { data: cartData } = useGetCartQuery(undefined, {
+    skip: !isAuthenticated || !isStudent,
+  });
+
+  const wishlistItem = Array.isArray(wishlistData)
+    ? wishlistData.find(
+        (item) =>
+          String(item.courseId) === String(courseId) ||
+          String(item.id) === String(courseId)
+      )
+    : null;
+  const isWishlisted = Boolean(wishlistItem);
+
+  const cartItems = Array.isArray(cartData)
+    ? cartData
+    : Array.isArray(cartData?.items)
+    ? cartData.items
+    : [];
+  const isInCart = cartItems.some(
+    (item) => String(item.courseId ?? item.id) === String(courseId)
+  );
+
+  const basePrice = getNumericPrice(price);
+  const salePrice = getNumericPrice(discountedPrice);
+  const hasDiscount = salePrice > 0 && salePrice < basePrice;
+  const effectivePrice = hasDiscount ? salePrice : basePrice;
+
+  const progressPercentage = Math.min(
+    100,
+    Math.max(0, Number(progress?.progressPercentage) || 0)
+  );
+
+  const handlePrimaryAction = async () => {
     if (isEnrolled) {
       navigate(`/courses/${courseId}/lesson`);
-    } else {
-      try {
-        // Call API
-        await addToCartApi(courseId);
+      return;
+    }
 
-        // Dispatch to Redux store
-        dispatch(
-          addToCart({
-            id: courseId,
-            title, // Make sure to pass title
-            price: discountedPrice || price,
-          })
-        );
-      } catch (error) {
-        console.error("Failed to add to cart:", error);
-      }
+    if (!isAuthenticated) {
+      toast.info("Sign in to enroll in this course");
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+
+    if (isInstructor) {
+      navigate("/instructor/courses");
+      return;
+    }
+
+    if (isInCart) {
+      navigate("/cart");
+      return;
+    }
+
+    try {
+      await addToCartApi(courseId).unwrap();
+      dispatch(
+        addToCart({
+          id: courseId,
+          courseId,
+          title,
+          price: effectivePrice,
+          thumbnail: thumbnail || COURSE_FALLBACK_IMAGE,
+        })
+      );
+      toast.success("Course added to your cart");
+      navigate("/cart");
+    } catch (error) {
+      toast.error(error?.data?.message || "Failed to add course to cart");
     }
   };
 
-  const handleWishlistAction = async () => {
+  const handleWishlistToggle = async () => {
+    if (!isAuthenticated) {
+      toast.info("Sign in to bookmark courses");
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+
+    if (!isStudent) {
+      toast.info("Wishlists are available on student accounts");
+      return;
+    }
+
     try {
-      if (!isWishlisted) {
-        // Call API to add to wishlist
-        await addToWishlistApi({ courseId, title });
-        setIsWishlisted(true); // Update local state
+      if (isWishlisted) {
+        const targetId = wishlistItem?.courseId ?? wishlistItem?.id ?? courseId;
+        await removeFromWishlistApi(targetId).unwrap();
+        toast.success("Removed from wishlist");
       } else {
-        console.log("Wishlist removal not implemented yet.");
-        // Optionally, implement removal logic here
+        await addToWishlistApi({ courseId, title }).unwrap();
+        toast.success("Saved to your wishlist");
       }
     } catch (error) {
-      console.error("Failed to update wishlist:", error);
+      toast.error(error?.data?.message || "Could not update wishlist");
     }
   };
 
-  // const displayPrice =
-  //   discountedPrice < price ? (
-  //     <div className="flex gap-2 items-center my-3">
-  //       <span className="text-2xl font-bold">${discountedPrice}</span>
-  //       <span className="text-gray-500 line-through">${price}</span>
-  //     </div>
-  //   ) : (
-  //     <div className="text-2xl font-bold my-3">${price}</div>
-  //   );
-
   return (
-    <div className="bg-gray-100 rounded-2xl p-5 w-80">
-      {isEnrolled ? (
-        <div className="progress-section">
-          <h4 className="text-lg font-semibold">Your Progress</h4>
-          <div className="my-4">
-            <Progress value={progress?.progressPercentage || 0} />
-            <div className="flex justify-between mt-2 text-sm">
-              <span>
-                {progress?.completedLessons || 0} of{" "}
-                {progress?.totalLessons || 0} lessons
-              </span>
-              <span className="font-medium">
-                {progress?.progressPercentage || 0}%
-              </span>
-            </div>
+    <div className="rounded-3xl border border-border/80 bg-card text-card-foreground shadow-2xl overflow-hidden">
+      {/* Course Preview Image */}
+      <div className="relative aspect-video bg-muted overflow-hidden border-b">
+        <img
+          src={thumbnail || COURSE_FALLBACK_IMAGE}
+          onError={handleCourseImageError}
+          alt={title}
+          className="size-full object-cover"
+        />
+        {isEnrolled && (
+          <div className="absolute inset-0 bg-slate-950/45 flex items-center justify-center">
+            <Link
+              to={`/courses/${courseId}/lesson`}
+              className="inline-flex items-center gap-2 rounded-full bg-white text-slate-950 font-semibold text-sm px-4 py-2 shadow-lg hover:scale-105 transition-transform"
+            >
+              <PlayCircle className="size-5 text-primary" />
+              Resume Course
+            </Link>
           </div>
-        </div>
-      ) : (
-        <div className="price-section">
-          <div className="text-2xl font-bold my-3">${price}</div>
-
-          <p className="text-sm text-gray-600 mb-3">
-            Includes full lifetime access
-          </p>
-        </div>
-      )}
-
-      <Button
-        onClick={handleAction}
-        className="w-full py-6 text-lg"
-        variant={isEnrolled ? "default" : "primary"}
-      >
-        {isEnrolled ? (
-          <>
-            <PlayCircle className="mr-2" />
-            Continue Learning
-          </>
-        ) : (
-          <>
-            <ShoppingCart className="mr-2" />
-            Add to Cart
-          </>
         )}
-      </Button>
-
-      <div className="mt-5">
-        <Button
-          variant="ghost"
-          className="w-full"
-          onClick={handleWishlistAction} // Use the new handler
-        >
-          <Heart className={isWishlisted ? "fill-red-500" : ""} />
-          {isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
-        </Button>
       </div>
 
-      <div className="mt-6 space-y-3">
-        <h5 className="font-bold">This course includes:</h5>
-        <ul className="space-y-2">
-          <li className="flex items-center gap-2">
-            <FileVideo className="text-blue-500" />
-            <span>On-demand video</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <Download className="text-blue-500" />
-            <span>Downloadable resources</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <InfinityIcon className="text-blue-500" />
-            <span>Full lifetime access</span>
-          </li>
-        </ul>
+      <div className="p-6 space-y-5">
+        {/* Price or Progress Header */}
+        {isEnrolled ? (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5">
+                <CheckCircle2 className="size-4" />
+                Enrolled
+              </span>
+              <span className="text-xs font-medium text-muted-foreground">
+                {progressPercentage}% complete
+              </span>
+            </div>
+            <Progress value={progressPercentage} className="h-2" />
+            {progress?.totalLessons > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {progress.completedLessons || 0} of {progress.totalLessons}{" "}
+                lessons completed
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-baseline gap-3">
+            <span className="font-display font-extrabold text-3xl text-foreground">
+              {formatPrice(effectivePrice)}
+            </span>
+            {hasDiscount && (
+              <>
+                <span className="text-base text-muted-foreground line-through">
+                  ${basePrice.toFixed(2)}
+                </span>
+                <Badge variant="amber">
+                  Save {Math.round(((basePrice - salePrice) / basePrice) * 100)}
+                  %
+                </Badge>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Primary & Secondary CTAs */}
+        <div className="space-y-2.5">
+          <Button
+            type="button"
+            size="lg"
+            onClick={handlePrimaryAction}
+            disabled={isAddingCart}
+            className="w-full rounded-xl font-semibold"
+          >
+            {isEnrolled ? (
+              <>
+                <PlayCircle className="size-4" />
+                {progressPercentage > 0 ? "Continue Learning" : "Start Course"}
+              </>
+            ) : isInstructor ? (
+              <>
+                <LayoutDashboard className="size-4" />
+                Manage in Instructor Studio
+              </>
+            ) : isInCart ? (
+              <>
+                <ShoppingCart className="size-4" />
+                Go to Cart
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="size-4" />
+                {isAddingCart ? "Adding to Cart..." : "Add to Cart"}
+              </>
+            )}
+          </Button>
+
+          {!isEnrolled && !isInstructor && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={handleWishlistToggle}
+              disabled={isAddingWish || isRemovingWish}
+              className="w-full rounded-xl"
+            >
+              <Heart
+                className={`size-4 ${
+                  isWishlisted ? "fill-rose-500 text-rose-500" : ""
+                }`}
+              />
+              {isWishlisted ? "Saved in Wishlist" : "Save to Wishlist"}
+            </Button>
+          )}
+        </div>
+
+        {/* Included Features */}
+        <div className="pt-4 border-t space-y-3 text-xs sm:text-sm">
+          <p className="font-semibold text-foreground">This course includes:</p>
+          <ul className="space-y-2.5 text-muted-foreground">
+            <li className="flex items-center gap-2.5">
+              <TvMinimalPlay className="size-4 text-primary shrink-0" />
+              <span>
+                {lessonsCount > 0
+                  ? `${lessonsCount} on-demand video lessons`
+                  : "On-demand video curriculum"}
+              </span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Clock className="size-4 text-primary shrink-0" />
+              <span>{durationDisplay} structured runtime</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <InfinityIcon className="size-4 text-primary shrink-0" />
+              <span>Full lifetime access on web &amp; mobile</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Award className="size-4 text-primary shrink-0" />
+              <span>Verified Certificate of Completion</span>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   );

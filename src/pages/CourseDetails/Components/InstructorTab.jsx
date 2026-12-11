@@ -1,50 +1,87 @@
-import { BookOpen, Star, Users } from "lucide-react";
-import instructorImage from "/instructor-removebg-preview.png";
+import { Link } from "react-router-dom";
+import { ArrowRight, Award, BookOpen, Star, Users } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  getCourseRating,
+  getCourseStudentsCount,
+  getInstructorName,
+  getUserInitials,
+} from "@/utils/courseHelpers";
+
 function InstructorTab({ course }) {
+  const instructor = course?.instructor;
+  const instructorName = getInstructorName(instructor);
+  const initials = getUserInitials(instructor);
+  const avatarUrl =
+    (typeof instructor === "object" && instructor?.profilePicture) || "";
+  const bio =
+    (typeof instructor === "object" && instructor?.bio) ||
+    `${instructorName} is an educator and practitioner on Cyber Study dedicated to teaching practical, career-focused skills through structured hands-on curricula.`;
+
+  const rating = getCourseRating(course);
+  const students = getCourseStudentsCount(course);
+
   return (
-    <div className="flex gap-10 flex-wrap lg:flex-nowrap my-10">
-      {/* start image */}
-      <div className="w-32 h-32 mx-auto lg:mx-0 rounded-full overflow-hidden border-4 border-mainColor flex-shrink-0">
-        <img
-          src={instructorImage}
-          alt="instructor image"
-          className="w-full h-full object-cover"
-        />
-      </div>
-      {/* end image */}
-      {/* start info */}
-      <div className="mx-auto lg:mx-0">
-        <h3 className="text-2xl font-bold mx-auto lg:mx-0 w-fit">{`${course.instructor.firstname} ${course.instructor.lastname}`}</h3>
-        <p className="mt-3 mx-auto lg:mx-0 w-fit">
-          Senior Web Developer & Instructor
-        </p>
-        <div className="rate-users justify-center flex-col lg:justify-self-start lg:flex-row text-center flex my-4 gap-4">
-          <div className="flex gap-2 mx-auto">
-            <div className="rating flex ">
-              <Star className="text-orange-200 fill-amber-300" />
-            </div>
-            <span>4.8</span>
-            <span className="text-gray-500">(12,547 ratings)</span>
+    <div className="rounded-3xl border bg-card p-6 sm:p-8 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-start gap-6">
+        <Avatar className="size-20 sm:size-24 border-2 border-primary/20 shrink-0">
+          <AvatarImage
+            src={avatarUrl}
+            alt={instructorName}
+            className="object-cover"
+          />
+          <AvatarFallback className="bg-primary/10 text-primary font-display font-bold text-xl">
+            {initials}
+          </AvatarFallback>
+        </Avatar>
+
+        <div className="flex-1 space-y-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary mb-1">
+              Course Mentor
+            </p>
+            <h3 className="font-display font-extrabold text-2xl text-foreground">
+              {instructorName}
+            </h3>
           </div>
-          <div className="flex justify-center gap-3">
-            <BookOpen />
-            <span className="text-gray-500">15 Course</span>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-muted-foreground">
+            {rating > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <Star className="size-4 fill-amber-400 text-amber-400" />
+                {rating.toFixed(1)} Course Rating
+              </span>
+            )}
+            {students > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="size-4 text-primary" />
+                {students.toLocaleString()} Enrolled Learners
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5">
+              <Award className="size-4 text-cyan-500" />
+              Verified Cyber Study Educator
+            </span>
           </div>
-          <div className="flex justify-center gap-3">
-            <Users />
-            <span className="text-gray-500">54,239 students</span>
+
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-3xl">
+            {bio}
+          </p>
+
+          <div className="pt-1">
+            <Button asChild variant="outline" size="sm">
+              <Link
+                to={`/courses?q=${encodeURIComponent(instructorName)}`}
+              >
+                <BookOpen className="size-4" />
+                More Courses by {instructorName}
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </Button>
           </div>
         </div>
-        <p className="text-center">
-          Teaching web development for over 10 years with experience at top tech
-          companies.
-        </p>
-        <Button className="mt-5 block mx-auto lg:mx-0 bg-mainColor hover:bg-white hover:text-black hover:border-1">
-          View Full Profile
-        </Button>
       </div>
-      {/* start info */}
     </div>
   );
 }
