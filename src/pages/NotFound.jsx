@@ -1,29 +1,56 @@
-// src/pages/NotFound.jsx
-import { Link } from 'react-router-dom';
-import { FaExclamationTriangle } from 'react-icons/fa'; 
+import { Link } from "react-router-dom";
+import { ArrowLeft, Compass, Home } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import BrandLogo from "@/components/common/BrandLogo";
 
-export default function NotFound() {
+const NotFound = () => {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 px-6 py-10">
-      <img
-        src="/cyber-logo.png"
-        alt="Cyber Study Logo"
-        className="w-20 h-20 mb-6"
-      />
-      <h1 className="text-4xl font-bold text-blue-600 mb-2">Cyber Study</h1>
-      <FaExclamationTriangle className="text-yellow-500 text-6xl mb-6" />
-      <h2 className="text-6xl font-bold text-blue-600">404</h2>
-      <p className="text-2xl mt-4 text-gray-800 font-semibold">Page Not Found</p>
-      <p className="mt-2 text-gray-600">
-        Oops! The page you're looking for doesn't exist.
-      </p>
+    <div className="min-h-[75dvh] flex items-center justify-center py-16 px-4">
+      <div className="max-w-lg w-full text-center rounded-3xl border bg-card p-8 sm:p-12 shadow-sm">
+        <div className="flex justify-center mb-6">
+          <BrandLogo />
+        </div>
 
-      <Link
-        to="/"
-        className="mt-6 inline-block px-6 py-3 bg-blue-600 text-white rounded-xl text-lg hover:bg-blue-700 transition"
-      >
-        Back to Cyber Study
-      </Link>
+        <div className="inline-flex items-center justify-center rounded-2xl bg-primary/10 text-primary px-4 py-1.5 font-mono text-sm font-bold mb-4">
+          404 · Page Not Found
+        </div>
+
+        <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-foreground mb-3">
+          Lost in Cyberspace?
+        </h1>
+        <p className="text-sm sm:text-base text-muted-foreground mb-8 leading-relaxed">
+          The page you&apos;re looking for may have moved, been renamed, or no
+          longer exists. Let&apos;s get you back to learning.
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button asChild>
+            <Link to="/">
+              <Home className="size-4" />
+              Back to Home
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/courses">
+              <Compass className="size-4" />
+              Explore Courses
+            </Link>
+          </Button>
+        </div>
+
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="size-3.5" />
+            Go back to previous page
+          </button>
+        </div>
+      </div>
     </div>
   );
-}
+};
+
+export default NotFound;

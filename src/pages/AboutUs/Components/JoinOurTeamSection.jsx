@@ -1,59 +1,49 @@
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-const JoinOurTeamSection = () => {
+function JoinOurTeamSection() {
   return (
-    <section className=" text-white py-16 px-6">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-10 rounded-3xl bg-[#1e293b] p-10 shadow-xl">
-        <div className="md:w-1/2 space-y-6">
-          <span className="bg-gray-700 px-3 py-1 rounded-full text-sm font-medium inline-block w-max">
-            Join Our Team
-          </span>
-          <h2 className="text-4xl font-bold">Become an Instructor Today</h2>
-          <p className="text-gray-300">
-            Share your knowledge and expertise with thousands of students around
-            the world. Join our instructor community and make a difference.
-          </p>
-          <div className="flex gap-4">
-            <Link to="/join">
-              <button className="bg-white text-blue-700 font-semibold px-6 py-3 rounded-full hover:bg-gray-100 transition">
-                Start Teaching Today
-              </button>
-            </Link>
-            <Link to="/join">
-              <button className="border border-white px-6 py-3 rounded-full hover:bg-white hover:text-blue-700 transition">
-                Learn More
-              </button>
-            </Link>
-          </div>
-          <div className="flex items-center mt-4 gap-3">
-            <div className="flex -space-x-3">
-              <img
-                src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde"
-                className="w-10 h-10 rounded-full border-2 border-white"
-              />
-              <img
-                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330"
-                className="w-10 h-10 rounded-full border-2 border-white"
-              />
-              <img
-                src="https://images.unsplash.com/photo-1599566150163-29194dcaad36"
-                className="w-10 h-10 rounded-full border-2 border-white"
-              />
+    <section className="pb-20 pt-4">
+      <div className="container">
+        <div className="rounded-3xl bg-hero-mesh text-white p-8 sm:p-12 md:p-14 relative overflow-hidden shadow-xl">
+          <div className="absolute inset-0 bg-grid-subtle pointer-events-none" />
+          <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+            <div className="max-w-xl space-y-3">
+              <h2 className="font-display font-extrabold text-2xl sm:text-3xl md:text-4xl">
+                Ready to Teach or Learn With Us?
+              </h2>
+              <p className="text-slate-200/90 text-sm sm:text-base leading-relaxed">
+                Join thousands of students mastering new disciplines or apply to
+                launch your own courses in our Instructor Studio.
+              </p>
             </div>
-            <p className="text-sm text-gray-300">Join 75,000+ instructors</p>
-          </div>
-        </div>
 
-        <div className="md:w-1/2">
-          <img
-            src="https://images.unsplash.com/photo-1571260899304-425eee4c7efc"
-            alt="Teaching Session"
-            className="rounded-2xl w-full object-cover"
-          />
+            <div className="flex flex-wrap gap-3">
+              <Button
+                asChild
+                size="lg"
+                className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold"
+              >
+                <Link to="/join">
+                  Become an Instructor
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              >
+                <Link to="/courses">Explore Catalog</Link>
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
-};
+}
 
 export default JoinOurTeamSection;
