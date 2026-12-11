@@ -1,14 +1,25 @@
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
+import { toast } from "sonner";
+import { Camera, Pencil, Save, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import LoadingSpinner from "@/components/common/loadingSpinner";
 import {
   useGetProfileQuery,
   useUpdateProfileMutation,
   useUpdateProfilePictureMutation,
-} from "../../../services/profileApi";
+} from "@/services/profileApi";
+import { getUserInitials } from "@/utils/courseHelpers";
 
 function ProfileDetails() {
-  const { setProfileImage, setProfileData } = useOutletContext();
-  const [isOpen, setIsOpen] = useState(false);
+  const outletCtx = useOutletContext() || {};
+  const { setProfileImage, setProfileData } = outletCtx;
+
+  const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     firstname: "",
     lastname: "",
@@ -19,43 +30,60 @@ function ProfileDetails() {
   });
   const [formErrors, setFormErrors] = useState({});
 
-  // Fetch profile data
   const { data: profile, isLoading } = useGetProfileQuery();
-  console.log(profile);
-  const [updateProfile] = useUpdateProfileMutation();
-  const [updateProfilePicture] = useUpdateProfilePictureMutation();
+  const [updateProfile, { isLoading: isSavingProfile }] =
+    useUpdateProfileMutation();
+  const [updateProfilePicture, { isLoading: isSavingPicture }] =
+    useUpdateProfilePictureMutation();
 
-  // Populate form data when profile is fetched
+  const isSaving = isSavingProfile || isSavingPicture;
+
+  const syncFromProfile = (p) => {
+    if (!p) return;
+    setFormData({
+      firstname: p.firstname || "",
+      lastname: p.lastname || "",
+      email: p.email || "",
+      bio: p.bio || "",
+      personalImg: null,
+      previewImg: p.profilePicture || null,
+    });
+    setProfileImage?.(p.profilePicture || null);
+    setProfileData?.((prev) => ({
+      ...prev,
+      name: [p.firstname, p.lastname].filter(Boolean).join(" ").trim(),
+      email: p.email || "",
+      role: p.role || prev?.role || "student",
+    }));
+  };
+
   useEffect(() => {
     if (profile) {
-      setFormData({
-        firstname: profile.firstname || "",
-        lastname: profile.lastname || "",
-        email: profile.email || "",
-        bio: profile.bio || "",
-        personalImg: null,
-        previewImg: profile.profilePicture || null,
-      });
-      setProfileImage(profile.profilePicture || null); // Set initial profile image
-      setProfileData({
-        name: `${profile.firstname} ${profile.lastname}`,
-        email: profile.email,
-        role: profile.role || "User", // Default role if not provided
-      }); // Set name, email, and role for the sidebar
+      syncFromProfile(profile);
     }
-  }, [profile, setProfileImage, setProfileData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
+
+  useEffect(() => {
+    const currentPreview = formData.previewImg;
+    return () => {
+      if (currentPreview && currentPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(currentPreview);
+      }
+    };
+  }, [formData.previewImg]);
 
   function handleInputChange(e) {
     const { name, value } = e.target;
-    setFormData((prevData) => ({ ...prevData, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   }
 
   function handleImageChange(e) {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
       const previewUrl = URL.createObjectURL(file);
-      setFormData((prevData) => ({
-        ...prevData,
+      setFormData((prev) => ({
+        ...prev,
         personalImg: file,
         previewImg: previewUrl,
       }));
@@ -64,12 +92,15 @@ function ProfileDetails() {
 
   function validateForm() {
     const errors = {};
-    if (!formData.firstname.trim())
+    if (!formData.firstname.trim()) {
       errors.firstname = "First name is required.";
-    if (!formData.lastname.trim()) errors.lastname = "Last name is required.";
-    if (!formData.email.trim() || !/\S+@\S+\.\S+/.test(formData.email))
-      errors.email = "Valid email is required.";
-    if (!formData.bio.trim()) errors.bio = "Bio is required.";
+    }
+    if (!formData.lastname.trim()) {
+      errors.lastname = "Last name is required.";
+    }
+    if (!formData.email.trim() || !/\S+@\S+\.\S+/.test(formData.email)) {
+      errors.email = "A valid email address is required.";
+    }
     return errors;
   }
 
@@ -82,174 +113,236 @@ function ProfileDetails() {
     }
 
     try {
-      // Update profile data
       await updateProfile({
-        firstname: formData.firstname,
-        lastname: formData.lastname,
-        email: formData.email,
-        bio: formData.bio,
+        firstname: formData.firstname.trim(),
+        lastname: formData.lastname.trim(),
+        email: formData.email.trim(),
+        bio: formData.bio.trim(),
       }).unwrap();
 
-      // Update profile picture if a new image is selected
+      setProfileData?.((prev) => ({
+        ...prev,
+        name: `${formData.firstname.trim()} ${formData.lastname.trim()}`,
+        email: formData.email.trim(),
+      }));
+
       if (formData.personalImg) {
         const response = await updateProfilePicture(
           formData.personalImg
         ).unwrap();
-        setProfileImage(response.imageUrl); // Immediately update the ProfileSideBar image
-        setFormData((prevData) => ({
-          ...prevData,
-          previewImg: response.imageUrl, // Update the preview image
+        const newUrl =
+          response?.imageUrl || response?.profilePicture || formData.previewImg;
+        setProfileImage?.(newUrl);
+        setFormData((prev) => ({
+          ...prev,
+          personalImg: null,
+          previewImg: newUrl,
         }));
       }
 
       setFormErrors({});
-      setIsOpen(false);
+      setIsEditing(false);
+      toast.success("Profile updated successfully");
     } catch (error) {
-      console.error("Error updating profile:", error);
+      toast.error(
+        error?.data?.message || "Failed to update profile. Please try again."
+      );
     }
   }
 
   function handleCancel() {
-    setIsOpen(false);
+    syncFromProfile(profile);
+    setFormErrors({});
+    setIsEditing(false);
   }
 
   if (isLoading) {
-    return <p>Loading...</p>;
+    return <LoadingSpinner label="Loading profile details..." />;
   }
 
+  const fullName = [formData.firstname, formData.lastname]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className="p-5 border-2 border-gray-100 rounded-2xl">
-      <h3 className="text-2xl font-semibold">Profile Information</h3>
-      {isOpen ? (
-        <form onSubmit={handleSave} className="mt-5 space-y-4">
-          <div>
-            <label className="text-sm font-semibold text-gray-500">
-              First Name
-            </label>
-            <input
-              type="text"
-              name="firstname"
-              value={formData.firstname}
-              onChange={handleInputChange}
-              className="w-full mt-1 p-2 border rounded"
-            />
-            {formErrors.firstname && (
-              <p className="text-red-500 text-sm">{formErrors.firstname}</p>
-            )}
+    <div className="rounded-3xl border bg-card p-6 sm:p-8 shadow-2xs">
+      <div className="flex items-center justify-between gap-4 pb-6 border-b">
+        <div>
+          <h2 className="font-display font-bold text-xl sm:text-2xl">
+            Profile Information
+          </h2>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Your public identity shown on reviews, courses, and certificates.
+          </p>
+        </div>
+
+        {!isEditing && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsEditing(true)}
+          >
+            <Pencil className="size-4" />
+            Edit Profile
+          </Button>
+        )}
+      </div>
+
+      {isEditing ? (
+        <form onSubmit={handleSave} className="mt-6 space-y-5">
+          {/* Avatar Picker */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-2">
+            <Avatar className="size-20 border-2 border-primary/20">
+              <AvatarImage
+                src={formData.previewImg || ""}
+                alt={fullName}
+                className="object-cover"
+              />
+              <AvatarFallback className="bg-primary/10 text-primary font-display font-bold text-xl">
+                {getUserInitials(fullName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="personalImg"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border bg-background hover:bg-accent text-xs font-semibold cursor-pointer"
+              >
+                <Camera className="size-4 text-primary" />
+                Upload New Photo
+              </Label>
+              <input
+                id="personalImg"
+                type="file"
+                name="personalImg"
+                accept="image/*"
+                onChange={handleImageChange}
+                className="sr-only"
+              />
+              <p className="text-xs text-muted-foreground">
+                JPG, PNG, or WebP recommended (square aspect ratio).
+              </p>
+            </div>
           </div>
-          <div>
-            <label className="text-sm font-semibold text-gray-500">
-              Last Name
-            </label>
-            <input
-              type="text"
-              name="lastname"
-              value={formData.lastname}
-              onChange={handleInputChange}
-              className="w-full mt-1 p-2 border rounded"
-            />
-            {formErrors.lastname && (
-              <p className="text-red-500 text-sm">{formErrors.lastname}</p>
-            )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="firstname">First Name</Label>
+              <Input
+                id="firstname"
+                type="text"
+                name="firstname"
+                value={formData.firstname}
+                onChange={handleInputChange}
+                className="h-11 rounded-xl bg-background"
+              />
+              {formErrors.firstname && (
+                <p className="text-xs text-destructive">
+                  {formErrors.firstname}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="lastname">Last Name</Label>
+              <Input
+                id="lastname"
+                type="text"
+                name="lastname"
+                value={formData.lastname}
+                onChange={handleInputChange}
+                className="h-11 rounded-xl bg-background"
+              />
+              {formErrors.lastname && (
+                <p className="text-xs text-destructive">
+                  {formErrors.lastname}
+                </p>
+              )}
+            </div>
           </div>
-          <div>
-            <label className="text-sm font-semibold text-gray-500">Email</label>
-            <input
+
+          <div className="space-y-2">
+            <Label htmlFor="email">Email Address</Label>
+            <Input
+              id="email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleInputChange}
-              className="w-full mt-1 p-2 border rounded"
+              className="h-11 rounded-xl bg-background"
             />
             {formErrors.email && (
-              <p className="text-red-500 text-sm">{formErrors.email}</p>
+              <p className="text-xs text-destructive">{formErrors.email}</p>
             )}
           </div>
-          <div>
-            <label className="text-sm font-semibold text-gray-500">Bio</label>
-            <textarea
+
+          <div className="space-y-2">
+            <Label htmlFor="bio">Bio (Optional)</Label>
+            <Textarea
+              id="bio"
               name="bio"
+              rows={4}
+              placeholder="Tell learners or instructors a bit about your background and goals..."
               value={formData.bio}
               onChange={handleInputChange}
-              className="w-full mt-1 p-2 border rounded"
+              className="rounded-xl bg-background"
             />
-            {formErrors.bio && (
-              <p className="text-red-500 text-sm">{formErrors.bio}</p>
-            )}
           </div>
-          <div>
-            <label className="text-sm font-semibold text-gray-500">
-              Personal Image
-            </label>
-            <input
-              type="file"
-              name="personalImg"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="w-full mt-1 p-2 border rounded"
-            />
-            {formData.previewImg && (
-              <img
-                src={formData.previewImg}
-                alt="Preview"
-                className="w-20 h-20 mt-2 rounded-full"
-              />
-            )}
-          </div>
-          <div className="mt-5 text-right space-x-2">
-            <button
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button
               type="button"
+              variant="outline"
               onClick={handleCancel}
-              className="px-4 py-2 text-gray-500 border rounded hover:bg-gray-100">
+              disabled={isSaving}
+            >
+              <X className="size-4" />
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 text-white bg-blue-500 rounded hover:bg-blue-600">
-              Save Changes
-            </button>
+            </Button>
+            <Button type="submit" disabled={isSaving}>
+              <Save className="size-4" />
+              {isSaving ? "Saving..." : "Save Changes"}
+            </Button>
           </div>
         </form>
       ) : (
-        <div className="mt-5 space-y-4">
-          <div>
-            <h6 className="text-sm font-semibold text-gray-500">First Name</h6>
-            <p className="text-lg font-medium">{formData.firstname}</p>
+        <dl className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="rounded-2xl border bg-background/50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              First Name
+            </dt>
+            <dd className="mt-1 font-medium text-base text-foreground">
+              {formData.firstname || "—"}
+            </dd>
           </div>
-          <div>
-            <h6 className="text-sm font-semibold text-gray-500">Last Name</h6>
-            <p className="text-lg font-medium">{formData.lastname}</p>
+
+          <div className="rounded-2xl border bg-background/50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Last Name
+            </dt>
+            <dd className="mt-1 font-medium text-base text-foreground">
+              {formData.lastname || "—"}
+            </dd>
           </div>
-          <div>
-            <h6 className="text-sm font-semibold text-gray-500">Email</h6>
-            <p className="text-lg font-medium">{formData.email}</p>
+
+          <div className="sm:col-span-2 rounded-2xl border bg-background/50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Email Address
+            </dt>
+            <dd className="mt-1 font-medium text-base text-foreground break-all">
+              {formData.email || "—"}
+            </dd>
           </div>
-          <div>
-            <h6 className="text-sm font-semibold text-gray-500">Bio</h6>
-            <p className="text-lg font-medium">{formData.bio}</p>
+
+          <div className="sm:col-span-2 rounded-2xl border bg-background/50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Bio
+            </dt>
+            <dd className="mt-1 text-sm sm:text-base text-foreground/90 whitespace-pre-line">
+              {formData.bio || "No bio added yet."}
+            </dd>
           </div>
-          <div>
-            <h6 className="text-sm font-semibold text-gray-500">
-              Personal Image
-            </h6>
-            {formData.previewImg ? (
-              <img
-                src={formData.previewImg}
-                alt="Personal"
-                className="w-20 h-20 rounded-full"
-              />
-            ) : (
-              <p className="text-gray-500">No image uploaded</p>
-            )}
-          </div>
-          <div className="mt-5 text-right">
-            <button
-              onClick={() => setIsOpen(true)}
-              className="text-blue-500 font-medium hover:underline cursor-pointer">
-              Edit
-            </button>
-          </div>
-        </div>
+        </dl>
       )}
     </div>
   );

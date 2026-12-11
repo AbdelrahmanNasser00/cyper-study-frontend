@@ -1,32 +1,41 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { useStats } from "../../context/statsContext";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import LoadingSpinner from "@/components/common/loadingSpinner";
+import { useStats } from "@/context/statsContext";
 import WelcomeSection from "./components/WelcomeSection";
 import TipsSection from "./components/TipsSection";
 import StatsCard from "./components/StatsCard";
-import LoadingSpinner from "@/components/common/loadingSpinner";
 
 const Dashboard = () => {
   const { stats, loading } = useStats();
 
-  if (loading) return <LoadingSpinner />;
+  if (loading) return <LoadingSpinner label="Loading studio metrics..." />;
 
   return (
-    <div>
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Instructor Dashboard</h1>
-        <Link to="/instructor/courses/new">
-          <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium">
-            + Create New Course
-          </button>
-        </Link>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display font-extrabold text-2xl sm:text-3xl">
+            Instructor Overview
+          </h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            At-a-glance summary of your teaching impact and revenue
+          </p>
+        </div>
+
+        <Button asChild className="rounded-xl">
+          <Link to="/instructor/courses/new">
+            <Plus className="size-4" />
+            Create New Course
+          </Link>
+        </Button>
       </div>
 
       <StatsCard stats={stats} />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
-        <WelcomeSection />
-        <TipsSection />
-      </div>
+      <WelcomeSection />
+      <TipsSection />
     </div>
   );
 };

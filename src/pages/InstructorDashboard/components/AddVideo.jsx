@@ -1,9 +1,18 @@
 import React, { useState } from "react";
-import { useParams } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
-import {  useCreateLessonMutation } from "../../../services/lessonApi"; 
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { ArrowLeft, PlusCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { useCreateLessonMutation } from "@/services/lessonApi";
+
 const AddVideo = () => {
-  const { id: courseId } = useParams(); 
+  const { id: courseId } = useParams();
+  const navigate = useNavigate();
+  const [createLesson, { isLoading }] = useCreateLessonMutation();
+
   const [videoData, setVideoData] = useState({
     title: "",
     videoUrl: "",
@@ -11,109 +20,137 @@ const AddVideo = () => {
     order: 1,
     duration: "",
   });
-const [createLesson, { isLoading }] = useCreateLessonMutation(); 
-  const navigate = useNavigate();
+
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setVideoData({ ...videoData, [name]: value });
+    setVideoData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const payload = {
-      ...videoData,
-      courseId: parseInt(courseId),
-    };
-    createLesson(payload)
-      .unwrap()
-      .then(() => {
-        alert("Video added successfully!");
-        navigate(`/instructor/courses/${courseId}`); 
-      })
-      .catch((error) => {
-        console.error("Failed to add video:", error);
-        alert("Failed to add video. Please try again.");
-      });
-    
-
-
+    try {
+      const payload = {
+        ...videoData,
+        courseId: Number(courseId),
+        order: Number(videoData.order) || 1,
+        duration: Number(videoData.duration) || 0,
+      };
+      await createLesson(payload).unwrap();
+      toast.success("Lesson added to course!");
+      navigate(`/instructor/courses/${courseId}`);
+    } catch (error) {
+      toast.error(error?.data?.message || "Failed to add lesson");
+    }
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6 bg-white shadow-md rounded-lg mt-8">
-      <h2 className="text-2xl font-bold mb-6 text-center">Add Lesson to Course #{courseId}</h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block mb-1 font-medium">Video Title</label>
-          <input
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <Link
+          to={`/instructor/courses/${courseId}`}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline mb-2"
+        >
+          <ArrowLeft className="size-3.5" />
+          Back to Course Curriculum
+        </Link>
+        <h1 className="font-display font-extrabold text-2xl sm:text-3xl">
+          Add Video Lesson
+        </h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Attach a video stream URL (MP4, YouTube, Vimeo) and optional notes.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-3xl border bg-card p-6 sm:p-8 shadow-2xs space-y-5"
+      >
+        <div className="space-y-2">
+          <Label htmlFor="title">Lesson Title</Label>
+          <Input
+            id="title"
             type="text"
             name="title"
             value={videoData.title}
             onChange={handleChange}
-            placeholder="e.g. Introduction to JavaScript"
-            className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="e.g. Module 1 — Setting Up Your Environment"
+            className="h-11 rounded-xl bg-background"
             required
           />
         </div>
 
-        <div>
-          <label className="block mb-1 font-medium">Video URL</label>
-          <input
+        <div className="space-y-2">
+          <Label htmlFor="videoUrl">Video URL</Label>
+          <Input
+            id="videoUrl"
             type="url"
             name="videoUrl"
             value={videoData.videoUrl}
             onChange={handleChange}
-            placeholder="https://example.com/video.mp4"
-            className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="https://example.com/lesson.mp4"
+            className="h-11 rounded-xl bg-background"
             required
           />
         </div>
 
-        <div>
-          <label className="block mb-1 font-medium">Lesson Content</label>
-          <textarea
-            name="content"
-            value={videoData.content}
-            onChange={handleChange}
-            rows="4"
-            placeholder="Describe the lesson content"
-            className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-          ></textarea>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block mb-1 font-medium">Order</label>
-            <input
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-2">
+            <Label htmlFor="order">Sequence Order</Label>
+            <Input
+              id="order"
               type="number"
               name="order"
+              min="1"
               value={videoData.order}
               onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="h-11 rounded-xl bg-background"
               required
             />
           </div>
 
-          <div>
-            <label className="block mb-1 font-medium">Duration (min)</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="duration">Duration (minutes)</Label>
+            <Input
+              id="duration"
               type="number"
               name="duration"
+              min="1"
               value={videoData.duration}
               onChange={handleChange}
               placeholder="e.g. 15"
-              className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="h-11 rounded-xl bg-background"
               required
             />
           </div>
         </div>
 
-        <button
-          type="submit"
-          className="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded hover:bg-blue-700 transition"
-        >
-          Add Video
-        </button>
+        <div className="space-y-2">
+          <Label htmlFor="content">Lesson Notes &amp; Summary (Optional)</Label>
+          <Textarea
+            id="content"
+            name="content"
+            value={videoData.content}
+            onChange={handleChange}
+            rows={5}
+            placeholder="Key takeaways, links, or code snippets for learners..."
+            className="rounded-xl bg-background"
+          />
+        </div>
+
+        <div className="flex justify-end gap-3 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(`/instructor/courses/${courseId}`)}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isLoading}>
+            <PlusCircle className="size-4" />
+            {isLoading ? "Uploading..." : "Add Lesson"}
+          </Button>
+        </div>
       </form>
     </div>
   );

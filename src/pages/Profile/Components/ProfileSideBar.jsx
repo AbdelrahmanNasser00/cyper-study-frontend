@@ -1,68 +1,72 @@
 import { NavLink } from "react-router-dom";
-import img from "/instructor-removebg-preview.png";
-import { HomeIcon, ChevronRightIcon, User, Shield } from "lucide-react";
+import { LayoutDashboard, Shield, User } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { getUserInitials } from "@/utils/courseHelpers";
 
 function ProfileSideBar({ profileImage, name, email, role }) {
+  const normalizedRole = (role || "student").toLowerCase();
+  const dashboardPath =
+    normalizedRole === "instructor"
+      ? "/instructor/dashboard"
+      : "/student/dashboard";
+
   const navItems = [
-    {
-      name: "Details",
-      to: "/profile/details",
-      icon: <User size={18} />,
-    },
-    {
-      name: "Security",
-      to: "/profile/security",
-      icon: <Shield size={18} />,
-    },
-    {
-      name: "Dashboard",
-      to: role === "student" ? "/student/dashboard" : "/instructor/dashboard", // Dynamic dashboard link
-      icon: <HomeIcon size={18} />,
-    },
+    { name: "Profile Information", to: "/profile/details", icon: User },
+    { name: "Password & Security", to: "/profile/security", icon: Shield },
+    { name: "Go to Dashboard", to: dashboardPath, icon: LayoutDashboard },
   ];
+
   return (
-    <div className="p-5 border-2 border-gray-100 rounded-2xl">
-      {/* image */}
-      <div className="flex justify-center mb-1 ">
-        <img
-          src={profileImage || img}
-          alt="user image"
-          className="w-20 h-20 lg:mx-0 rounded-full  overflow-hidden border-4 border-mainColor flex-shrink-0"
-        />
+    <div className="rounded-3xl border bg-card p-6 shadow-2xs space-y-6">
+      <div className="flex flex-col items-center text-center">
+        <Avatar className="size-20 border-2 border-primary/20 mb-3">
+          <AvatarImage
+            src={profileImage || ""}
+            alt={name || "User"}
+            className="object-cover"
+          />
+          <AvatarFallback className="bg-primary/10 text-primary font-display font-bold text-xl">
+            {getUserInitials(name)}
+          </AvatarFallback>
+        </Avatar>
+
+        <h3 className="font-display font-bold text-lg text-foreground truncate max-w-full">
+          {name || "Cyber Study Member"}
+        </h3>
+        {email && (
+          <p className="text-xs text-muted-foreground truncate max-w-full mt-0.5">
+            {email}
+          </p>
+        )}
+        {role && (
+          <Badge variant="secondary" className="mt-3 capitalize">
+            {role}
+          </Badge>
+        )}
       </div>
-      {/* image */}
-      <div className="text-center">
-        <h4>{name}</h4>
-        <p className="text-gray-400">{email}</p>
-      </div>
-      {/* lable */}
-      <div className="rounded-full mb-10 mt-2 bg-blue-300/30 text-blue-800 text-center w-fit mx-auto text-sm font-semibold px-3 py-0.5">
-        {role}
-      </div>
-      {/* lable */}
-      {/* links */}
-      <ul>
-        {navItems.map((item) => (
-          <li key={item.to}>
+
+      <nav className="space-y-1.5 pt-4 border-t">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
             <NavLink
+              key={item.name}
               to={item.to}
               className={({ isActive }) =>
-                `flex items-center justify-between p-2 rounded transition-all ${
+                `flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-blue-600 text-white font-semibold"
-                    : "text-gray-700 hover:bg-gray-100"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`
-              }>
-              <div className="flex items-center space-x-2">
-                {item.icon}
-                <span>{item.name}</span>
-              </div>
-              <ChevronRightIcon size={16} />
+              }
+            >
+              <Icon className="size-4 shrink-0" />
+              <span>{item.name}</span>
             </NavLink>
-          </li>
-        ))}
-      </ul>
-      {/* links */}
+          );
+        })}
+      </nav>
     </div>
   );
 }

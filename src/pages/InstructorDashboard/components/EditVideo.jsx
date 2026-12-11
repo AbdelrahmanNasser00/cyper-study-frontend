@@ -1,12 +1,25 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useGetLessonByIdQuery, useUpdateLessonMutation } from "../../../services/lessonApi";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { ArrowLeft, Save } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import LoadingSpinner from "@/components/common/loadingSpinner";
+import {
+  useGetLessonByIdQuery,
+  useUpdateLessonMutation,
+} from "@/services/lessonApi";
 
 const EditVideo = () => {
-  const { id,lessonId } = useParams(); 
+  const { id, lessonId } = useParams();
   const navigate = useNavigate();
-  const { data: lesson, isLoading } = useGetLessonByIdQuery(lessonId);
+  const {
+    data: lesson,
+    isLoading,
+    isError,
+  } = useGetLessonByIdQuery(lessonId, { skip: !lessonId });
   const [updateLesson, { isLoading: isUpdating }] = useUpdateLessonMutation();
 
   const [videoData, setVideoData] = useState({
@@ -17,112 +30,158 @@ const EditVideo = () => {
     duration: "",
   });
 
-  // Load lesson data when fetched
   useEffect(() => {
     if (lesson) {
       setVideoData({
         title: lesson.title || "",
         videoUrl: lesson.videoUrl || "",
         content: lesson.content || "",
-        order: lesson.order || 1,
-        duration: lesson.duration || "",
+        order: lesson.order ?? 1,
+        duration: lesson.duration ?? "",
       });
     }
   }, [lesson]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setVideoData({ ...videoData, [name]: value });
+    setVideoData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    updateLesson({ lessonId, ...videoData })
-      .unwrap()
-      .then(() => {
-        alert("Video updated successfully!");
-        navigate(-1); 
-      })
-      .catch((error) => {
-        console.error("Failed to update video:", error);
-        alert("Failed to update video. Please try again.");
-      });
+    try {
+      await updateLesson({
+        lessonId,
+        ...videoData,
+        order: Number(videoData.order) || 1,
+        duration: Number(videoData.duration) || 0,
+      }).unwrap();
+      toast.success("Lesson updated successfully");
+      navigate(`/instructor/courses/${id}`);
+    } catch (error) {
+      toast.error(error?.data?.message || "Failed to update lesson");
+    }
   };
 
-  if (isLoading) return <LoadingSpinner />;
+  if (isLoading) return <LoadingSpinner label="Loading lesson details..." />;
+
+  if (isError || !lesson) {
+    return (
+      <div className="rounded-3xl border bg-card p-10 text-center max-w-lg">
+        <h2 className="font-display font-bold text-xl mb-2">
+          Lesson Not Found
+        </h2>
+        <p className="text-sm text-muted-foreground mb-5">
+          We couldn&apos;t load this lesson for editing.
+        </p>
+        <Button asChild variant="outline">
+          <Link to={`/instructor/courses/${id}`}>Back to Course</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-3xl mx-auto p-6 bg-white shadow-md rounded-lg mt-8">
-      <h2 className="text-2xl font-bold mb-6 text-center">Edit Lesson</h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block mb-1 font-medium">Video Title</label>
-          <input
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <Link
+          to={`/instructor/courses/${id}`}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline mb-2"
+        >
+          <ArrowLeft className="size-3.5" />
+          Back to Course Curriculum
+        </Link>
+        <h1 className="font-display font-extrabold text-2xl sm:text-3xl">
+          Edit Lesson
+        </h1>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-3xl border bg-card p-6 sm:p-8 shadow-2xs space-y-5"
+      >
+        <div className="space-y-2">
+          <Label htmlFor="title">Lesson Title</Label>
+          <Input
+            id="title"
             type="text"
             name="title"
             value={videoData.title}
             onChange={handleChange}
-            className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="h-11 rounded-xl bg-background"
             required
           />
         </div>
 
-        <div>
-          <label className="block mb-1 font-medium">Video URL</label>
-          <input
+        <div className="space-y-2">
+          <Label htmlFor="videoUrl">Video URL</Label>
+          <Input
+            id="videoUrl"
             type="url"
             name="videoUrl"
             value={videoData.videoUrl}
             onChange={handleChange}
-            className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="h-11 rounded-xl bg-background"
             required
           />
         </div>
 
-        <div>
-          <label className="block mb-1 font-medium">Lesson Content</label>
-          <textarea
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-2">
+            <Label htmlFor="order">Sequence Order</Label>
+            <Input
+              id="order"
+              type="number"
+              name="order"
+              min="1"
+              value={videoData.order}
+              onChange={handleChange}
+              className="h-11 rounded-xl bg-background"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="duration">Duration (minutes)</Label>
+            <Input
+              id="duration"
+              type="number"
+              name="duration"
+              min="1"
+              value={videoData.duration}
+              onChange={handleChange}
+              className="h-11 rounded-xl bg-background"
+              required
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="content">Lesson Notes &amp; Summary</Label>
+          <Textarea
+            id="content"
             name="content"
             value={videoData.content}
             onChange={handleChange}
-            rows="4"
-            className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-          ></textarea>
+            rows={5}
+            className="rounded-xl bg-background"
+          />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block mb-1 font-medium">Order</label>
-            <input
-              type="number"
-              name="order"
-              value={videoData.order}
-              onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block mb-1 font-medium">Duration (min)</label>
-            <input
-              type="number"
-              name="duration"
-              value={videoData.duration}
-              onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-              required
-            />
-          </div>
+        <div className="flex justify-end gap-3 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(`/instructor/courses/${id}`)}
+            disabled={isUpdating}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isUpdating}>
+            <Save className="size-4" />
+            {isUpdating ? "Saving..." : "Update Lesson"}
+          </Button>
         </div>
-
-        <button
-          type="submit"
-          className="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded hover:bg-blue-700 transition"
-          disabled={isUpdating}
-        >
-          {isUpdating ? "Updating..." : "Update Video"}
-        </button>
       </form>
     </div>
   );
