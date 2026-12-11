@@ -1,27 +1,15 @@
-import { createContext, useContext, useEffect, useRef } from "react";
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-const ScrollRestorationContext = createContext();
+
+const ScrollRestorationContext = createContext({});
 
 export const ScrollRestorationProvider = ({ children }) => {
-  const location = useLocation();
-  const scrollPositions = useRef({});
+  const { pathname } = useLocation();
 
   useEffect(() => {
-    const currentPath = location.pathname;
-
-    return () => {
-      const scrollY = window.scrollY;
-      scrollPositions.current = {
-        ...scrollPositions.current,
-        [currentPath]: scrollY,
-      };
-    };
-  }, [location]);
-
-  useEffect(() => {
-    const savedScrollPosition = scrollPositions.current[location.pathname] || 0;
-    window.scrollTo(0, savedScrollPosition);
-  }, [location]);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
 
   return (
     <ScrollRestorationContext.Provider value={{}}>
@@ -30,6 +18,4 @@ export const ScrollRestorationProvider = ({ children }) => {
   );
 };
 
-export const useScrollRestoration = () => {
-  return useContext(ScrollRestorationContext);
-};
+export const useScrollRestoration = () => useContext(ScrollRestorationContext);

@@ -1,18 +1,16 @@
 import { Outlet } from "react-router-dom";
 import Footer from "./components/common/Footer";
 import Header from "./components/common/Header";
-import { Toaster } from "@/components/ui/sonner";
 
 const Layout = () => {
   return (
-    <>
+    <div className="min-h-dvh flex flex-col bg-background text-foreground">
       <Header />
-      <main>
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />
-      <Toaster />
-    </>
+    </div>
   );
 };
 

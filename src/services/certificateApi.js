@@ -1,4 +1,4 @@
-import { baseApi } from "@/services/baseApi"; // Updated import path
+import { baseApi } from "@/services/baseApi";
 
 export const certificatesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -8,7 +8,7 @@ export const certificatesApi = baseApi.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Certificates"],
+      invalidatesTags: ["Certificate", "InstructorDashboard"],
     }),
 
     getAllCertificates: builder.query({
@@ -16,7 +16,7 @@ export const certificatesApi = baseApi.injectEndpoints({
         url: "/certificate",
         method: "GET",
       }),
-      providesTags: ["certificate"],
+      providesTags: ["Certificate"],
     }),
 
     getMyCertificates: builder.query({
@@ -24,7 +24,7 @@ export const certificatesApi = baseApi.injectEndpoints({
         url: "/certificate/my-certificates",
         method: "GET",
       }),
-      providesTags: ["certificate"],
+      providesTags: ["Certificate"],
     }),
 
     getCertificateById: builder.query({
@@ -32,7 +32,10 @@ export const certificatesApi = baseApi.injectEndpoints({
         url: `/certificate/${id}`,
         method: "GET",
       }),
-      providesTags: ["certificate"],
+      providesTags: (result, error, id) => [
+        "Certificate",
+        { type: "Certificate", id },
+      ],
     }),
 
     deleteCertificate: builder.mutation({
@@ -40,7 +43,7 @@ export const certificatesApi = baseApi.injectEndpoints({
         url: `/certificate/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["certificate"],
+      invalidatesTags: ["Certificate"],
     }),
   }),
   overrideExisting: false,
