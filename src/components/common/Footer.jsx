@@ -1,193 +1,153 @@
 import { Link } from "react-router-dom";
-import { Facebook, Twitter, Instagram, Linkedin, Youtube } from "lucide-react";
+import { CATEGORIES } from "@/utils/constants";
+import BrandLogo from "./BrandLogo";
+import { Globe, Mail, ShieldCheck, Sparkles } from "lucide-react";
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-50 pt-16 pb-12">
-      <div className="container">
-        <div className="w-[100%]  mx-auto px-4">
-          {/* Main Footer Content */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            {/* About */}
-            <div>
-              <h3 className="font-poppins font-bold text-lg mb-4">
-                Cyber Study
-              </h3>
-              <p className="text-gray-600 mb-4">
-                Empowering minds through accessible, quality education. Join
-                thousands of students learning on Cyber Study.
-              </p>
-              <div className="flex space-x-4">
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-brand-blue transition-colors"
-                >
-                  <Facebook size={20} />
-                </a>
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-brand-blue transition-colors"
-                >
-                  <Twitter size={20} />
-                </a>
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-brand-blue transition-colors"
-                >
-                  <Instagram size={20} />
-                </a>
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-brand-blue transition-colors"
-                >
-                  <Linkedin size={20} />
-                </a>
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-brand-blue transition-colors"
-                >
-                  <Youtube size={20} />
-                </a>
-              </div>
-            </div>
-
-            {/* Quick Links */}
-            <div>
-              <h3 className="font-poppins font-bold text-lg mb-4">
-                Quick Links
-              </h3>
-              <ul className="space-y-2">
-                <li>
-                  <Link
-                    to="/about"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    About Us
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/contact"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Contact Us
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/terms"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/privacy"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/faq"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    FAQs
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Top Categories */}
-            <div>
-              <h3 className="font-poppins font-bold text-lg mb-4">
-                Top Categories
-              </h3>
-              <ul className="space-y-2">
-                <li>
-                  <Link
-                    to="/courses/development"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Development
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/courses/business"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Business
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/courses/design"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Design
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/courses/marketing"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Marketing
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/courses/music"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Music
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Support */}
-            <div>
-              <h3 className="font-poppins font-bold text-lg mb-4">Support</h3>
-              <ul className="space-y-2">
-                <li>
-                  <Link
-                    to="/help"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Help Center
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/join"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Become an Instructor
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/report-issue"
-                    className="text-gray-600 hover:text-brand-blue transition-colors"
-                  >
-                    Report an Issue
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Copyright */}
-          <div className="border-t pt-8 text-center">
-            <p className="text-gray-600">
-              &copy; {new Date().getFullYear()} Cyber Study. All rights
-              reserved.
+    <footer className="border-t bg-card/70 text-card-foreground mt-auto">
+      <div className="container py-14 md:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-border/70">
+          {/* Brand Column */}
+          <div className="lg:col-span-4 space-y-4">
+            <BrandLogo />
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
+              Empowering ambitious learners and creators with structured,
+              industry-grade courses in software, data, cybersecurity, and
+              creative disciplines.
             </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1">
+                <ShieldCheck className="size-3.5 text-primary" />
+                Verified Certificates
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1">
+                <Globe className="size-3.5 text-cyan-500" />
+                Lifetime Access
+              </span>
+            </div>
           </div>
+
+          {/* Platform Links */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-sm font-semibold tracking-wide">Platform</h3>
+            <ul className="space-y-2.5 text-sm text-muted-foreground">
+              <li>
+                <Link
+                  to="/courses"
+                  className="hover:text-primary transition-colors"
+                >
+                  Explore Courses
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/categories"
+                  className="hover:text-primary transition-colors"
+                >
+                  All Categories
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/about"
+                  className="hover:text-primary transition-colors"
+                >
+                  About Us
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/join"
+                  className="hover:text-primary transition-colors inline-flex items-center gap-1"
+                >
+                  Teach With Us
+                  <Sparkles className="size-3 text-amber-500" />
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Top Categories */}
+          <div className="lg:col-span-3 space-y-3">
+            <h3 className="text-sm font-semibold tracking-wide">
+              Top Categories
+            </h3>
+            <ul className="space-y-2.5 text-sm text-muted-foreground">
+              {CATEGORIES.slice(0, 5).map((cat) => (
+                <li key={cat.id}>
+                  <Link
+                    to={`/categories/${encodeURIComponent(cat.slug)}`}
+                    className="hover:text-primary transition-colors"
+                  >
+                    {cat.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Support & Legal */}
+          <div className="lg:col-span-3 space-y-3">
+            <h3 className="text-sm font-semibold tracking-wide">
+              Resources & Support
+            </h3>
+            <ul className="space-y-2.5 text-sm text-muted-foreground">
+              <li>
+                <Link
+                  to="/help"
+                  className="hover:text-primary transition-colors"
+                >
+                  Help Center
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/faq"
+                  className="hover:text-primary transition-colors"
+                >
+                  FAQs
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/contact"
+                  className="hover:text-primary transition-colors"
+                >
+                  Contact Support
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/terms"
+                  className="hover:text-primary transition-colors"
+                >
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/privacy"
+                  className="hover:text-primary transition-colors"
+                >
+                  Privacy Policy
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+          <p>
+            &copy; {new Date().getFullYear()} Cyber Study. All rights reserved.
+          </p>
+          <a
+            href="mailto:support@cyberstudy.edu"
+            className="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
+          >
+            <Mail className="size-3.5" />
+            support@cyberstudy.edu
+          </a>
         </div>
       </div>
     </footer>

@@ -1,131 +1,249 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
+  ArrowRight,
+  BookOpen,
+  Clock,
+  Loader2,
   Search as SearchIcon,
   Star,
-  Clock,
   Users,
-  BookOpen,
+  X,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import { useLazySearchQuery } from "@/services/searchApi";
+import { COURSE_FALLBACK_IMAGE } from "@/utils/constants";
+import {
+  formatDurationMinutes,
+  formatPrice,
+  getCourseRating,
+  getCourseRatingCount,
+  getCourseStudentsCount,
+  getInstructorName,
+  handleCourseImageError,
+} from "@/utils/courseHelpers";
 
-export default function Search() {
+function Search() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [hasSearched, setHasSearched] = useState(false);
-  const [triggerSearch, { data: results = [], isLoading, isError }] =
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef(null);
+  const navigate = useNavigate();
+
+  const [triggerSearch, { data: results = [], isFetching, isError }] =
     useLazySearchQuery();
 
-  const handleSearch = () => {
-    if (searchTerm.trim()) {
-      setHasSearched(true);
-      triggerSearch(searchTerm);
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+    if (!trimmed) {
+      setIsOpen(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      triggerSearch(trimmed);
+      setIsOpen(true);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, triggerSearch]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = searchTerm.trim();
+    setIsOpen(false);
+    if (trimmed) {
+      navigate(`/courses?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate("/courses");
     }
   };
 
-  // Reset hasSearched when search term changes
-  useEffect(() => {
-    setHasSearched(false);
-  }, [searchTerm]);
+  const handleCourseClick = (courseId) => {
+    setIsOpen(false);
+    setSearchTerm("");
+    navigate(`/courses/${courseId}`);
+  };
 
   return (
-    <div className="relative max-w-2xl mx-auto">
-      <div className="relative flex items-center">
-        <SearchIcon className="absolute left-4 h-5 w-5 text-gray-400" />
+    <div ref={containerRef} className="relative max-w-2xl mx-auto z-30">
+      <form
+        onSubmit={handleSubmit}
+        className="relative flex items-center rounded-2xl bg-white/95 dark:bg-slate-900/95 p-1.5 shadow-2xl shadow-black/25 ring-1 ring-white/20 focus-within:ring-2 focus-within:ring-cyan-400 transition-all"
+      >
+        <SearchIcon className="ml-3.5 size-5 text-slate-400 shrink-0" />
         <Input
-          type="search"
-          placeholder="Search courses, instructors, or topics..."
+          type="text"
+          placeholder="Search courses, skills, or topics (e.g. Python, UI Design, Security)..."
           value={searchTerm}
+          onFocus={() => {
+            if (searchTerm.trim()) setIsOpen(true);
+          }}
           onChange={(e) => setSearchTerm(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          className="pl-10 py-6 rounded-full text-sm md:text-base text-black bg-white"
+          className="border-0 bg-transparent dark:bg-transparent shadow-none focus-visible:ring-0 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm sm:text-base h-11 px-3"
         />
+        {searchTerm && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              setSearchTerm("");
+              setIsOpen(false);
+            }}
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          >
+            <X className="size-4" />
+          </button>
+        )}
         <Button
-          onClick={handleSearch}
-          className="absolute right-1 top-1/2 transform -translate-y-1/2 rounded-full h-10 bg-[#3a4cb1] hover:bg-[#4e62d3] focus-visible:ring-[#4e62d3]">
+          type="submit"
+          size="default"
+          className="rounded-xl px-5 h-11 font-semibold shrink-0"
+        >
           Search
         </Button>
-      </div>
+      </form>
 
-      {hasSearched && (
-        <div className="absolute left-0 right-0 mt-3 z-10">
-          {isLoading ? (
-            <div className="bg-white rounded-xl shadow-xl p-4 flex items-center justify-center">
-              <div className="animate-pulse text-gray-500">
-                Finding courses...
-              </div>
+      {isOpen && searchTerm.trim() && (
+        <div className="absolute left-0 right-0 mt-2.5 bg-popover text-popover-foreground rounded-2xl shadow-2xl border border-border overflow-hidden text-left">
+          {isFetching && (
+            <div className="p-6 flex items-center justify-center gap-2.5 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin text-primary" />
+              Searching catalog...
             </div>
-          ) : isError ? (
-            <div className="bg-white rounded-xl shadow-xl p-4 text-red-500">
-              Couldn't load results. Try again.
+          )}
+
+          {isError && !isFetching && (
+            <div className="p-6 text-center text-sm text-destructive">
+              Unable to search right now. Press Enter to browse all courses.
             </div>
-          ) : results?.length > 0 ? (
-            <div className="bg-white rounded-xl shadow-xl overflow-hidden divide-y divide-gray-100">
-              {results.map((course) => (
-                <Link
-                  to={`/courses/${course.id}`}
-                  key={course.id}
-                  className="block hover:bg-gray-50 transition-colors duration-150">
-                  <div className="p-4 flex gap-4">
-                    <div className="flex-shrink-0 w-32 h-24 bg-gray-100 rounded-lg overflow-hidden">
+          )}
+
+          {!isFetching && !isError && results.length > 0 && (
+            <>
+              <div className="divide-y divide-border max-h-96 overflow-y-auto">
+                {results.map((course) => {
+                  const rating = getCourseRating(course);
+                  const ratingCount = getCourseRatingCount(course);
+                  const students = getCourseStudentsCount(course);
+                  const durationLabel =
+                    typeof course.duration === "string" &&
+                    course.duration.includes("h")
+                      ? course.duration
+                      : formatDurationMinutes(course.duration);
+
+                  return (
+                    <button
+                      type="button"
+                      key={course.id}
+                      onClick={() => handleCourseClick(course.id)}
+                      className="w-full p-3.5 sm:p-4 hover:bg-accent/60 transition-colors flex items-center gap-3.5 text-left cursor-pointer"
+                    >
                       <img
-                        src={course.thumbnail || "/course-placeholder.svg"}
+                        src={course.thumbnail || COURSE_FALLBACK_IMAGE}
+                        onError={handleCourseImageError}
                         alt={course.title}
-                        className="w-full h-full object-cover"
+                        className="w-20 sm:w-28 aspect-video object-cover rounded-lg shrink-0 border"
                       />
-                    </div>
 
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-medium text-start text-gray-900 truncate">
-                        {course.title}
-                      </h3>
-                      <p className="text-sm text-start text-gray-500 mt-1">
-                        {course.instructor.firstname}{" "}
-                        {course.instructor.lastname}
-                      </p>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-semibold text-sm sm:text-base text-foreground line-clamp-1">
+                          {course.title}
+                        </h4>
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                          by {getInstructorName(course.instructor)}
+                        </p>
 
-                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                        <div className="flex items-center text-gray-600">
-                          <Star className="w-3 h-3 mr-1 text-yellow-500 fill-yellow-500" />
-                          {course.rating || "4.7"} (
-                          {course.reviewsCount || "120"})
-                        </div>
-                        <div className="flex items-center text-gray-600">
-                          <Users className="w-3 h-3 mr-1 text-gray-400" />
-                          {course.enrolledStudents || "1.2k"} students
-                        </div>
-                        <div className="flex items-center text-gray-600">
-                          <Clock className="w-3 h-3 mr-1 text-gray-400" />
-                          {course.duration || "6h 20m"}
-                        </div>
-                        <div className="flex items-center text-gray-600">
-                          <BookOpen className="w-3 h-3 mr-1 text-gray-400" />
-                          {course.lessonsCount || "12"} lessons
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-muted-foreground">
+                          {rating > 0 && (
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                              {rating.toFixed(1)}
+                              {ratingCount > 0 && (
+                                <span className="text-muted-foreground font-normal">
+                                  ({ratingCount})
+                                </span>
+                              )}
+                            </span>
+                          )}
+
+                          {students > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                              <Users className="size-3.5" />
+                              {students.toLocaleString()}
+                            </span>
+                          )}
+
+                          {durationLabel && (
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="size-3.5" />
+                              {durationLabel}
+                            </span>
+                          )}
+
+                          {course.lessonsCount > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                              <BookOpen className="size-3.5" />
+                              {course.lessonsCount} lessons
+                            </span>
+                          )}
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex-shrink-0 ml-4">
-                      {course.price ? (
-                        <span className="font-medium text-[#3a4cb1]">
-                          ${course.price}
+                      <div className="shrink-0 text-right pl-2">
+                        <span className="font-bold text-sm sm:text-base text-primary">
+                          {formatPrice(course.price)}
                         </span>
-                      ) : (
-                        <span className="font-medium text-green-600">Free</span>
-                      )}
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-white rounded-xl shadow-xl p-6 text-center">
-              <p className="text-gray-500">
-                No courses found for "{searchTerm}"
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="border-t bg-muted/40 px-4 py-2.5 flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">
+                  Showing {results.length} matching{" "}
+                  {results.length === 1 ? "course" : "courses"}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  View all in catalog
+                  <ArrowRight className="size-3.5" />
+                </button>
+              </div>
+            </>
+          )}
+
+          {!isFetching && !isError && results.length === 0 && (
+            <div className="p-6 text-center space-y-2">
+              <p className="text-sm font-medium text-foreground">
+                No courses matched &ldquo;{searchTerm.trim()}&rdquo;
               </p>
-              <p className="text-sm text-gray-400 mt-1">
-                Try different keywords
+              <p className="text-xs text-muted-foreground">
+                Try broader keywords or explore our full course catalog.
               </p>
             </div>
           )}
@@ -134,3 +252,5 @@ export default function Search() {
     </div>
   );
 }
+
+export default Search;

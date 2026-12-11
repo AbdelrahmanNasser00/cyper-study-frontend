@@ -1,69 +1,81 @@
 import { Link } from "react-router-dom";
 import {
+  Award,
+  BarChart3,
   Book,
   BookOpen,
-  GraduationCap,
   Briefcase,
-  Award,
-  Settings,
-  ListVideo,
+  Code2,
   Heart,
-  Bell,
+  HeartPulse,
+  Languages,
+  Music,
+  Palette,
+  Settings,
+  Shield,
   ShoppingCart,
-  Search,
-  BarChart3
+  TrendingUp,
+  ArrowUpRight,
 } from "lucide-react";
+
+const ICON_MAP = {
+  palette: Palette,
+  "bar-chart": BarChart3,
+  languages: Languages,
+  "trending-up": TrendingUp,
+  "heart-pulse": HeartPulse,
+  music: Music,
+  code: Code2,
+  shield: Shield,
+  award: Award,
+  book: Book,
+  "book-open": BookOpen,
+  briefcase: Briefcase,
+  heart: Heart,
+  settings: Settings,
+  "shopping-cart": ShoppingCart,
+};
 
 const CategoryCard = ({
   title,
   icon,
   courseCount,
   slug,
-  color = "bg-brand-blue",
+  description,
+  color = "bg-gradient-to-br from-primary to-cyan-500",
 }) => {
-  const getIcon = () => {
-    switch (icon) {
-      case "book":
-        return <Book className="w-6 h-6 text-white" />;
-      case "book-open":
-        return <BookOpen className="w-6 h-6 text-white" />;
-      case "award":
-        return <Award className="w-6 h-6 text-white" />;
-      case "briefcase":
-        return <Briefcase className="w-6 h-6 text-white" />;
-      case "graduation-cap":
-        return <GraduationCap className="w-6 h-6 text-white" />;
-      case "list-video":
-        return <ListVideo className="w-6 h-6 text-white" />;
-      case "shopping-cart":
-        return <ShoppingCart className="w-6 h-6 text-white" />;
-      case "heart":
-        return <Heart className="w-6 h-6 text-white" />;
-      case "bell":
-        return <Bell className="w-6 h-6 text-white" />;
-      case "settings":
-        return <Settings className="w-6 h-6 text-white" />;
-      case "search":
-        return <Search className="w-6 h-6 text-white" />;
-      default:
-        return <img src={icon} alt={title} className="w-6 h-6" />;
-    }
-  };
+  const IconComponent = ICON_MAP[icon] || BookOpen;
 
   return (
-    <Link to={`/categories/${slug}`} className="block">
-      <div className="border rounded-lg p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 bg-white flex flex-col items-center text-center group">
+    <Link
+      to={`/categories/${encodeURIComponent(slug)}`}
+      className="group relative flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs hover:shadow-lg hover:shadow-primary/5 hover:border-primary/35 hover:-translate-y-1 transition-all duration-300"
+    >
+      <div className="flex items-start justify-between gap-3 mb-4">
         <div
-          className={`${color} w-16 h-16 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}
+          className={`size-12 rounded-xl ${color} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform duration-300`}
         >
-          {getIcon()}
+          <IconComponent className="size-6" />
         </div>
-        <h3 className="font-poppins font-semibold text-lg mb-1 group-hover:text-[#3a57e8] transition-colors">
+        <span className="size-8 rounded-full bg-secondary/70 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary flex items-center justify-center transition-colors">
+          <ArrowUpRight className="size-4" />
+        </span>
+      </div>
+
+      <div>
+        <h3 className="font-display font-bold text-base sm:text-lg text-foreground group-hover:text-primary transition-colors mb-1">
           {title}
         </h3>
-        <p className="text-sm text-muted-foreground">
-          {(courseCount || 0).toLocaleString()} courses
-        </p>
+        {description && (
+          <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 mb-3">
+            {description}
+          </p>
+        )}
+        {courseCount != null && (
+          <p className="text-xs font-medium text-muted-foreground">
+            {courseCount.toLocaleString()}+ curated courses
+          </p>
+        )}
       </div>
     </Link>
   );

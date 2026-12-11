@@ -1,56 +1,75 @@
-import React from "react";
+import { Link } from "react-router-dom";
+import { ShoppingCart, Star, Trash2 } from "lucide-react";
 import { useDispatch } from "react-redux";
-import { addToCart } from "@/store/Slices/cartSlice";
+import { toast } from "sonner";
+import { Button } from "../ui/button";
+import { Skeleton } from "../ui/skeleton";
 import { useGetCourseByIdQuery } from "@/services/coursesApi";
 import { useRemoveFromWishlistMutation } from "@/services/wishlistApi";
-import { Heart } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom"; // Import Link
 import { useAddToCartMutation } from "@/services/cartApi";
+import { addToCart } from "@/store/Slices/cartSlice";
+import { COURSE_FALLBACK_IMAGE } from "@/utils/constants";
+import {
+  formatPrice,
+  getCourseRating,
+  getInstructorName,
+  getNumericPrice,
+  handleCourseImageError,
+} from "@/utils/courseHelpers";
 
 const WishlistItem = ({ wishlistItem, onRemove }) => {
   const dispatch = useDispatch();
+  const targetCourseId = wishlistItem?.courseId ?? wishlistItem?.id;
+
+  const [removeFromWishlist, { isLoading: isRemoving }] =
+    useRemoveFromWishlistMutation();
+  const [addToCartApi, { isLoading: isAddingToCart }] = useAddToCartMutation();
+
   const {
     data: course,
     isLoading,
     error,
-  } = useGetCourseByIdQuery(wishlistItem.courseId);
-  const [removeFromWishlist, { isLoading: isRemoving }] =
-    useRemoveFromWishlistMutation();
-  const [addToCartApi] = useAddToCartMutation();
+  } = useGetCourseByIdQuery(targetCourseId, {
+    skip: !targetCourseId,
+  });
 
   const handleRemove = async () => {
     try {
-      await removeFromWishlist(wishlistItem.courseId).unwrap();
-      if (onRemove) onRemove();
-    } catch (error) {
-      console.error("Failed to remove from wishlist:", error);
+      await removeFromWishlist(targetCourseId).unwrap();
+      toast.success("Removed from wishlist");
+      onRemove?.();
+    } catch (err) {
+      toast.error(err?.data?.message || "Failed to remove item");
     }
   };
 
   const handleAddToCart = async () => {
-    if (course) {
-      const cartItem = {
-        id: course.id,
-        title: course.title,
-        instructor: `${course.instructor?.firstname} ${course.instructor?.lastname}`,
-        image: course.thumbnail,
-        price: course.price,
-      };
-      await addToCartApi(course.id);
-      dispatch(addToCart(cartItem));
+    if (!course) return;
+    try {
+      await addToCartApi(course.id).unwrap();
+      dispatch(
+        addToCart({
+          id: course.id,
+          courseId: course.id,
+          title: course.title,
+          price: getNumericPrice(course.price),
+          thumbnail: course.thumbnail || COURSE_FALLBACK_IMAGE,
+        })
+      );
+      toast.success("Added to your cart");
+    } catch (err) {
+      toast.error(err?.data?.message || "Course could not be added to cart");
     }
   };
 
   if (isLoading) {
     return (
-      <div className="relative border p-4 rounded-lg shadow hover:shadow-md bg-white">
-        <div className="animate-pulse">
-          <div className="w-full h-40 bg-gray-200 mb-4 rounded"></div>
-          <div className="h-4 bg-gray-200 rounded mb-2"></div>
-          <div className="h-3 bg-gray-200 rounded mb-2 w-2/3"></div>
-          <div className="h-4 bg-gray-200 rounded mb-4 w-1/3"></div>
-          <div className="h-10 bg-gray-200 rounded"></div>
+      <div className="flex flex-col sm:flex-row gap-4 p-4 border rounded-2xl bg-card">
+        <Skeleton className="w-full sm:w-44 aspect-video rounded-xl" />
+        <div className="flex-1 space-y-2.5">
+          <Skeleton className="h-5 w-3/5" />
+          <Skeleton className="h-4 w-2/5" />
+          <Skeleton className="h-4 w-24" />
         </div>
       </div>
     );
@@ -58,62 +77,81 @@ const WishlistItem = ({ wishlistItem, onRemove }) => {
 
   if (error || !course) {
     return (
-      <div className="relative border p-4 rounded-lg shadow hover:shadow-md bg-white">
+      <div className="flex items-center justify-between p-4 border border-destructive/30 rounded-2xl bg-destructive/5">
+        <p className="text-sm text-destructive">
+          Unable to load this saved course.
+        </p>
         <Button
+          variant="outline"
+          size="sm"
           onClick={handleRemove}
-          variant="ghost"
-          size="icon"
-          className="absolute top-2 right-2 bg-white/80 backdrop-blur-sm hover:bg-white rounded-full h-8 w-8"
           disabled={isRemoving}
         >
-          <Heart className="h-5 w-5 fill-red-500 text-red-500" />
+          Remove
         </Button>
-        <div className="w-full h-40 bg-gray-200 mb-4 rounded flex items-center justify-center">
-          <span className="text-gray-500">Course not found</span>
-        </div>
-        <h2 className="text-xl font-semibold text-gray-500">
-          Course ID: {wishlistItem.courseId}
-        </h2>
-        <p className="text-sm text-gray-600">Error loading course details</p>
       </div>
     );
   }
 
-  const instructorName = course.instructor
-    ? `${course.instructor.firstname} ${course.instructor.lastname}`
-    : "Unknown Instructor";
+  const rating = getCourseRating(course);
 
   return (
-    <div className="relative border p-4 rounded-lg shadow hover:shadow-md bg-white">
-      <Button
-        onClick={handleRemove}
-        variant="ghost"
-        size="icon"
-        className="absolute top-2 right-2 bg-white/80 backdrop-blur-sm hover:bg-white rounded-full h-8 w-8"
-        disabled={isRemoving}
+    <div className="group flex flex-col sm:flex-row items-start sm:items-center gap-5 p-4 sm:p-5 border rounded-2xl bg-card hover:border-primary/30 hover:shadow-md transition-all">
+      <Link
+        to={`/courses/${course.id}`}
+        className="w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-muted shrink-0 border"
       >
-        <Heart className="h-5 w-5 fill-red-500 text-red-500" />
-      </Button>
-      <Link to={`/courses/${course.id}`} className="block">
-        {" "}
-        {/* Add Link */}
         <img
-          src={course.thumbnail}
+          src={course.thumbnail || COURSE_FALLBACK_IMAGE}
+          onError={handleCourseImageError}
           alt={course.title}
-          className="w-full h-40 object-cover mb-4 rounded"
+          className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
-        <h2 className="text-xl font-semibold">{course.title}</h2>
-        <p className="text-sm text-gray-600">By {instructorName}</p>
-        <p className="mt-2 text-lg font-bold text-blue-600">
-          ${parseFloat(course.price || 0).toFixed(2)}
-        </p>
       </Link>
-      <Button
-        onClick={handleAddToCart}
-        className="mt-4 w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition"
-      >
-        Add to cart
-      </Button>
+
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <Link to={`/courses/${course.id}`}>
+          <h3 className="font-display font-bold text-lg text-foreground hover:text-primary transition-colors line-clamp-1">
+            {course.title}
+          </h3>
+        </Link>
+        <p className="text-sm text-muted-foreground">
+          by {getInstructorName(course.instructor)}
+        </p>
+        <div className="flex items-center gap-3 pt-1">
+          {rating > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold">
+              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+              {rating.toFixed(1)}
+            </span>
+          )}
+          <span className="font-display font-extrabold text-lg text-primary">
+            {formatPrice(course.price)}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex sm:flex-col items-center sm:items-end gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0">
+        <Button
+          onClick={handleAddToCart}
+          disabled={isAddingToCart}
+          size="sm"
+          className="flex-1 sm:flex-initial sm:w-36"
+        >
+          <ShoppingCart className="size-4" />
+          {isAddingToCart ? "Adding..." : "Add to Cart"}
+        </Button>
+        <Button
+          onClick={handleRemove}
+          disabled={isRemoving}
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-destructive sm:w-36"
+        >
+          <Trash2 className="size-4" />
+          {isRemoving ? "Removing..." : "Remove"}
+        </Button>
+      </div>
     </div>
   );
 };
