@@ -1,36 +1,64 @@
-import { Bell } from "lucide-react";
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-
+import { useState } from "react";
+import { CheckCircle2, Mail } from "lucide-react";
+import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 function NewsletterSection() {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    setSubscribed(true);
+    setEmail("");
+    toast.success("You're subscribed to Cyber Study updates!");
+  };
+
   return (
-    <section className="py-16 bg-white">
-      <div className="container mx-auto px-4">
-        <div className="max-w-3xl mx-auto text-center bg-gradient-to-r from-[#4c67ea]/5 to-[#59cde2]/5 p-10 rounded-xl border border-gray-100">
-          <div className="w-16 h-16 bg-[#4c67ea]/10 flex items-center justify-center rounded-full mx-auto mb-4">
-            <Bell className="h-8 w-8 text-[#4c67ea]" />
+    <section className="py-16 md:py-20 bg-background">
+      <div className="container">
+        <div className="max-w-3xl mx-auto rounded-3xl border border-border/80 bg-card p-8 sm:p-12 text-center shadow-sm">
+          <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+            {subscribed ? (
+              <CheckCircle2 className="size-6 text-emerald-500" />
+            ) : (
+              <Mail className="size-6" />
+            )}
           </div>
-          <h2 className="font-poppins font-bold text-3xl mb-4">
-            Subscribe to Our Newsletter
+
+          <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-foreground mb-3">
+            Stay Ahead of the Learning Curve
           </h2>
-          <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
-            Get the latest courses, tips, and discount offers right to your
-            inbox. Join over 500,000 subscribers!
+          <p className="text-sm sm:text-base text-muted-foreground mb-7 max-w-lg mx-auto">
+            Get weekly course releases, career roadmaps, and exclusive student
+            discount codes straight to your inbox.
           </p>
-          <div className="flex flex-col sm:flex-row gap-2 max-w-xl mx-auto">
+
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
+          >
             <Input
               type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email address"
-              className="flex-grow"
+              aria-label="Email address"
+              className="h-11 rounded-xl bg-background flex-1"
             />
-            <Button className="bg-[#4c67ea] hover:bg-[#4c67ea]/90">
+            <Button type="submit" size="lg" className="h-11 rounded-xl px-6">
               Subscribe
             </Button>
-          </div>
+          </form>
+
           <p className="text-xs text-muted-foreground mt-4">
-            By subscribing, you agree to our Privacy Policy and consent to
-            receive updates.
+            Zero spam. Unsubscribe anytime with a single click.
           </p>
         </div>
       </div>

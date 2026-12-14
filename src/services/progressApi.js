@@ -8,6 +8,12 @@ export const progressApi = baseApi.injectEndpoints({
         method: "POST",
         body: data,
       }),
+      invalidatesTags: (result, error, arg) => [
+        "Progress",
+        { type: "Progress", id: arg?.courseId },
+        "Enrollments",
+        "Lesson",
+      ],
     }),
 
     getCourseProgress: builder.query({
@@ -15,6 +21,10 @@ export const progressApi = baseApi.injectEndpoints({
         url: `/progress/course-progress/${courseId}`,
         method: "GET",
       }),
+      providesTags: (result, error, courseId) => [
+        "Progress",
+        { type: "Progress", id: courseId },
+      ],
     }),
   }),
   overrideExisting: false,

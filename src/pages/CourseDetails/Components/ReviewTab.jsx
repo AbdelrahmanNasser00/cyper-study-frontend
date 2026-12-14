@@ -1,159 +1,218 @@
-import { Progress } from "@/components/ui/progress";
-import { Star } from "lucide-react";
-import {
-  useGetCourseReviewsQuery,
-  useAddReviewMutation,
-} from "@/services/reviewsApi";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ReviewDialog } from "./ReviewDialog";
+import { MessageSquare, Star } from "lucide-react";
 import { toast } from "sonner";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  useAddReviewMutation,
+  useGetCourseReviewsQuery,
+} from "@/services/reviewsApi";
+import {
+  getCourseRating,
+  getCourseRatingCount,
+  getUserInitials,
+} from "@/utils/courseHelpers";
+import { ReviewDialog } from "./ReviewDialog";
 
 function ReviewTab({ course }) {
-  const { data: reviewsData, refetch } = useGetCourseReviewsQuery(course.id);
+  const courseId = course?.id;
+  const {
+    data: reviewsData,
+    isLoading,
+    refetch,
+  } = useGetCourseReviewsQuery(courseId, {
+    skip: !courseId,
+  });
   const [addReview] = useAddReviewMutation();
-  const reviews = reviewsData || [];
 
-  // Calculate rating distribution
-  const ratingDistribution = {
-    5: 0,
-    4: 0,
-    3: 0,
-    2: 0,
-    1: 0,
-  };
+  const reviews = Array.isArray(reviewsData) ? reviewsData : [];
 
-  reviews.forEach((review) => {
-    ratingDistribution[review.rating]++;
+  const totalCount =
+    reviews.length > 0 ? reviews.length : getCourseRatingCount(course);
+
+  const computedAvg =
+    reviews.length > 0
+      ? reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
+        reviews.length
+      : getCourseRating(course);
+
+  const ratingDistribution = [5, 4, 3, 2, 1].map((star) => {
+    const count = reviews.filter((r) => Math.round(Number(r.rating)) === star)
+      .length;
+    const pct =
+      reviews.length > 0
+        ? Math.min(100, Math.round((count / reviews.length) * 100))
+        : 0;
+    return { star, count, pct };
   });
 
-  // Calculate percentage for each rating
-  const ratingPercentages = {};
-  const totalRatings = course.ratingCount || 1;
-
-  Object.keys(ratingDistribution).forEach((rating) => {
-    ratingPercentages[rating] = Math.round(
-      (ratingDistribution[rating] / totalRatings) * 100
-    );
-  });
-
-  // Format date function
-  const formatDate = (dateString) => {
-    const options = { year: "numeric", month: "short", day: "numeric" };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
-
-  // Render stars based on rating
-  const renderStars = (rating) => {
-    const stars = [];
-    for (let i = 1; i <= 5; i++) {
-      stars.push(
-        <Star
-          key={i}
-          className={`size-4 ${
-            i <= rating ? "fill-amber-300 text-amber-300" : "text-gray-300"
-          }`}
-        />
-      );
-    }
-    return stars;
-  };
-
-  const handleAddReview = async (reviewData) => {
+  const handleReviewSubmit = async ({ rating, comment }) => {
     try {
       await addReview({
-        courseId: course.id,
-        rating: reviewData.rating,
-        comment: reviewData.comment,
+        courseId,
+        rating,
+        comment,
       }).unwrap();
-
-      await refetch(); // Refetch reviews after successful submission
-
-      toast.success("Review submitted successfully", {
-        description: "Thank you for your feedback!",
-      });
+      toast.success("Thank you! Your review has been published.");
+      refetch();
+      return true;
     } catch (error) {
-      toast.error("Failed to submit review", {
-        description: "Please try again later",
-      });
-      console.error("Failed to add review:", error);
+      toast.error(
+        error?.data?.message ||
+          "Could not submit review. You may have already reviewed this course."
+      );
+      return false;
     }
   };
 
   return (
-    <>
-      <div className="flex justify-between items-center mb-5">
-        <h3 className="font-bold text-2xl">Student Reviews</h3>
-        {course.isEnrolled && <ReviewDialog onSubmit={handleAddReview} />}
-      </div>
-
-      <div className="flex gap-15 flex-wrap items-center mb-5">
-        {/* Rating summary */}
-        <div className="text-center mx-auto md:mx-0">
-          <span className="text-mainColor font-bold text-5xl">
-            {parseFloat(course.averageRating || 0).toFixed(1)}
-          </span>
-          <div className="rating flex mt-5 justify-center">
-            {renderStars(Math.round(parseFloat(course.averageRating || 0)))}
-          </div>
-          <span className="text-gray-500">
-            {course.ratingCount || 0} rating
-            {course.ratingCount !== 1 ? "s" : ""}
-          </span>
+    <div className="rounded-3xl border bg-card p-6 sm:p-8 shadow-2xs space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+        <div>
+          <h3 className="font-display font-bold text-xl sm:text-2xl">
+            Student Reviews
+          </h3>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Verified feedback from learners enrolled in this course
+          </p>
         </div>
 
-        {/* Rating distribution */}
-        <div className="mx-auto md:mx-0">
-          {[5, 4, 3, 2, 1].map((rating) => (
-            <div key={rating} className="flex gap-3 items-center">
-              <div className="flex gap-1 w-8">
-                <span>{rating}</span>
-                <Star className="fill-amber-300 text-orange-200 size-4" />
-              </div>
-              <Progress
-                value={ratingPercentages[rating] || 0}
-                className="w-50 my-3"
+        {course?.isEnrolled && <ReviewDialog onSubmit={handleReviewSubmit} />}
+      </div>
+
+      {/* Rating Summary Matrix */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center rounded-2xl border bg-background/50 p-6">
+        <div className="md:col-span-4 text-center md:border-r md:pr-6">
+          <p className="font-display font-extrabold text-5xl text-foreground">
+            {computedAvg.toFixed(1)}
+          </p>
+          <div className="flex justify-center gap-1 my-2">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                className={`size-4 ${
+                  star <= Math.round(computedAvg)
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-muted-foreground/30"
+                }`}
               />
-              <span className="w-10 text-sm">
-                {ratingDistribution[rating] || 0}
+            ))}
+          </div>
+          <p className="text-xs font-medium text-muted-foreground">
+            Based on {totalCount.toLocaleString()}{" "}
+            {totalCount === 1 ? "review" : "reviews"}
+          </p>
+        </div>
+
+        <div className="md:col-span-8 space-y-2.5">
+          {ratingDistribution.map(({ star, pct }) => (
+            <div key={star} className="flex items-center gap-3 text-xs">
+              <span className="w-12 font-medium flex items-center gap-1 shrink-0">
+                {star} <Star className="size-3 fill-amber-400 text-amber-400" />
+              </span>
+              <Progress value={pct} className="h-2 flex-1" />
+              <span className="w-9 text-right text-muted-foreground tabular-nums">
+                {pct}%
               </span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Reviews list */}
-      {reviews.length > 0 ? (
-        reviews.map((review) => (
-          <div key={review.id} className="mb-5">
-            <div className="flex gap-5">
-              <Avatar>
-                <AvatarFallback>
-                  {review.User?.firstname[0]}
-                  {review.User?.lastname[0]}
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <h5>
-                  {review.User?.firstname} {review.User?.lastname}
-                </h5>
-                <div className="flex gap-2 items-center">
-                  <div className="rating flex">
-                    {renderStars(review.rating)}
-                  </div>
-                  <span className="text-[12px] text-gray-500">
-                    {formatDate(review.createdAt)}
-                  </span>
-                </div>
-                <p className="text-lg mt-3">{review.comment}</p>
+      {/* Reviews List */}
+      {isLoading ? (
+        <div className="space-y-4">
+          {[1, 2].map((i) => (
+            <div key={i} className="p-5 border rounded-2xl space-y-3">
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-10 rounded-full" />
+                <Skeleton className="h-4 w-32" />
               </div>
+              <Skeleton className="h-4 w-4/5" />
             </div>
-            <hr className="my-5" />
-          </div>
-        ))
+          ))}
+        </div>
+      ) : reviews.length === 0 ? (
+        <div className="py-10 text-center text-muted-foreground">
+          <MessageSquare className="size-8 mx-auto mb-3 opacity-40" />
+          <p className="text-sm font-medium">
+            No written reviews yet.{" "}
+            {course?.isEnrolled
+              ? "Be the first to share your feedback!"
+              : "Enroll to leave the first review."}
+          </p>
+        </div>
       ) : (
-        <p className="text-gray-500">No reviews yet.</p>
+        <div className="space-y-4">
+          {reviews.map((review) => {
+            const reviewerName =
+              [review.User?.firstname, review.User?.lastname]
+                .filter(Boolean)
+                .join(" ")
+                .trim() || "Verified Student";
+            const initials = getUserInitials(review.User);
+            const dateStr = review.createdAt
+              ? new Date(review.createdAt).toLocaleDateString("en-US", {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })
+              : "";
+
+            return (
+              <div
+                key={review.id}
+                className="p-5 rounded-2xl border bg-background/40 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="size-10 border">
+                      <AvatarImage
+                        src={review.User?.profilePicture || ""}
+                        alt={reviewerName}
+                        className="object-cover"
+                      />
+                      <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-semibold text-sm text-foreground">
+                        {reviewerName}
+                      </p>
+                      {dateStr && (
+                        <p className="text-xs text-muted-foreground">
+                          {dateStr}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`size-3.5 ${
+                          star <= Math.round(Number(review.rating) || 0)
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-muted-foreground/25"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {review.comment && (
+                  <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-line">
+                    {review.comment}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
-    </>
+    </div>
   );
 }
 

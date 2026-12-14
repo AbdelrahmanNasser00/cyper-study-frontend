@@ -1,23 +1,28 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
-import App from "./App.jsx";
+import { ThemeProvider } from "next-themes";
 import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
+import "./index.css";
+import App from "./App.jsx";
 import { store } from "./store/store";
 import { ScrollRestorationProvider } from "./context/ScrollRestorationContext";
-import { WishlistProvider } from "@/context/WishlistContext";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <Provider store={store}>
-      <BrowserRouter>
-        <ScrollRestorationProvider>
-          <WishlistProvider>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="light"
+        enableSystem
+        disableTransitionOnChange
+      >
+        <BrowserRouter>
+          <ScrollRestorationProvider>
             <App />
-          </WishlistProvider>
-        </ScrollRestorationProvider>
-      </BrowserRouter>
+          </ScrollRestorationProvider>
+        </BrowserRouter>
+      </ThemeProvider>
     </Provider>
   </StrictMode>
 );

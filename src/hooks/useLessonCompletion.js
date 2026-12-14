@@ -1,46 +1,61 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import {
   useGetCourseProgressQuery,
   useMarkLessonCompletedMutation,
 } from "@/services/progressApi";
 
 export const useLessonCompletion = (courseId, onSuccess) => {
-  const { data: courseProgress, isSuccess: isProgressLoaded } =
-    useGetCourseProgressQuery(courseId);
-  const completedLessonsIds = courseProgress?.completedLessonIds;
+  const {
+    data: courseProgress,
+    isSuccess: isProgressLoaded,
+    isLoading: isProgressLoading,
+  } = useGetCourseProgressQuery(courseId, { skip: !courseId });
+
+  const completedLessonsIds = useMemo(
+    () =>
+      Array.isArray(courseProgress?.completedLessonIds)
+        ? courseProgress.completedLessonIds
+        : [],
+    [courseProgress?.completedLessonIds]
+  );
 
   const [markLessonCompleted, { isLoading }] = useMarkLessonCompletedMutation();
   const [completionStates, setCompletionStates] = useState({});
   const pendingCompletions = useRef(new Set());
 
-  // Initialize completed lessons when data is loaded
   useEffect(() => {
-    if (isProgressLoaded && completedLessonsIds.length > 0) {
-      const initialStates = completedLessonsIds.reduce((acc, lessonId) => {
-        acc[lessonId] = { completed: true, pending: false, error: null };
-        return acc;
-      }, {});
-      setCompletionStates(initialStates);
-    }
+    setCompletionStates({});
+  }, [courseId]);
+
+  useEffect(() => {
+    if (!isProgressLoaded) return;
+    const initialStates = completedLessonsIds.reduce((acc, lessonId) => {
+      acc[lessonId] = { completed: true, pending: false, error: null };
+      return acc;
+    }, {});
+    setCompletionStates((prev) => ({
+      ...prev,
+      ...initialStates,
+    }));
   }, [isProgressLoaded, completedLessonsIds]);
 
   const markAsCompleted = useCallback(
     async (lessonId) => {
-      // Prevent duplicate API calls
+      if (!courseId || !lessonId) {
+        return { success: false, reason: "invalid_ids" };
+      }
+
       if (pendingCompletions.current.has(lessonId)) {
         return { success: false, reason: "already_pending" };
       }
 
-      // Check if already completed
       if (completionStates[lessonId]?.completed) {
         return { success: true, reason: "already_completed" };
       }
 
       try {
-        // Mark as pending
         pendingCompletions.current.add(lessonId);
 
-        // Optimistic update
         setCompletionStates((prev) => ({
           ...prev,
           [lessonId]: {
@@ -50,10 +65,8 @@ export const useLessonCompletion = (courseId, onSuccess) => {
           },
         }));
 
-        // Make API call
         await markLessonCompleted({ courseId, lessonId }).unwrap();
 
-        // Success - remove pending state
         setCompletionStates((prev) => ({
           ...prev,
           [lessonId]: {
@@ -66,19 +79,21 @@ export const useLessonCompletion = (courseId, onSuccess) => {
         onSuccess?.(lessonId);
         return { success: true };
       } catch (error) {
-        console.error("Failed to mark lesson as completed:", error);
+        const message =
+          error?.data?.message ||
+          error?.message ||
+          "Failed to mark lesson as completed";
 
-        // Revert optimistic update
         setCompletionStates((prev) => ({
           ...prev,
           [lessonId]: {
             completed: false,
             pending: false,
-            error: error.message || "Failed to mark lesson as completed",
+            error: message,
           },
         }));
 
-        return { success: false, error: error.message };
+        return { success: false, error: message };
       } finally {
         pendingCompletions.current.delete(lessonId);
       }
@@ -87,27 +102,23 @@ export const useLessonCompletion = (courseId, onSuccess) => {
   );
 
   const getCompletionState = useCallback(
-    (lessonId) => {
-      return (
-        completionStates[lessonId] || {
-          completed: false,
-          pending: false,
-          error: null,
-        }
-      );
-    },
+    (lessonId) =>
+      completionStates[lessonId] || {
+        completed: false,
+        pending: false,
+        error: null,
+      },
     [completionStates]
   );
 
   const retryCompletion = useCallback(
     (lessonId) => {
       setCompletionStates((prev) => {
-        const newMap = { ...prev };
-        const current = newMap[lessonId];
-        if (current?.error) {
-          newMap[lessonId] = { ...current, error: null };
+        const next = { ...prev };
+        if (next[lessonId]?.error) {
+          next[lessonId] = { ...next[lessonId], error: null };
         }
-        return newMap;
+        return next;
       });
       return markAsCompleted(lessonId);
     },
@@ -119,6 +130,8 @@ export const useLessonCompletion = (courseId, onSuccess) => {
     getCompletionState,
     retryCompletion,
     isMarking: isLoading,
-    completedLessons: completedLessonsIds, // Expose completed lessons for convenience
+    completedLessons: completedLessonsIds,
+    courseProgress,
+    isProgressLoading,
   };
 };

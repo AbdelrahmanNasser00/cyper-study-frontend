@@ -1,28 +1,29 @@
+import { BookOpen, GraduationCap } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookMarked, CreditCard, GraduationCap, Heart } from "lucide-react";
-import CertificateTab from "./CertificateTab";
-
 import CoursesListTab from "./CoursesListTab";
+import CertificateTab from "./CertificateTab";
 
 function TabsInDashboard() {
   return (
-    // md:w-[650px] xl:w-[1100px]
-    <Tabs defaultValue="courses" className="w-full">
-      <TabsList className="mb-2">
-        <TabsTrigger className="hover:cursor-pointer" value="courses">
-          <span>
-            <BookMarked />
-          </span>
-          My Courses
+    <Tabs defaultValue="my-courses" className="w-full">
+      <TabsList className="h-auto p-1.5 rounded-2xl bg-muted/80 mb-6 flex flex-wrap gap-1.5 w-full sm:w-fit">
+        <TabsTrigger
+          value="my-courses"
+          className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
+        >
+          <BookOpen className="size-4 mr-1.5" />
+          All Enrolled Courses
         </TabsTrigger>
-        <TabsTrigger className="hover:cursor-pointer" value="certificates">
-          <span>
-            <GraduationCap />
-          </span>
-          Certificates
+        <TabsTrigger
+          value="certificates"
+          className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
+        >
+          <GraduationCap className="size-4 mr-1.5" />
+          My Certificates
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="courses">
+
+      <TabsContent value="my-courses">
         <CoursesListTab />
       </TabsContent>
       <TabsContent value="certificates">

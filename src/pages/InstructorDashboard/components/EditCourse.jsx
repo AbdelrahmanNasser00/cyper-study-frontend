@@ -1,38 +1,51 @@
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { ArrowLeft, Save } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import LoadingSpinner from "@/components/common/loadingSpinner";
 import {
   useGetInstructorCourseByIdQuery,
   useUpdateCourseMutation,
-} from "../../../services/coursesApi";
+} from "@/services/coursesApi";
+import { CATEGORIES, COURSE_LEVELS } from "@/utils/constants";
 
 const EditCourse = () => {
   const { id } = useParams();
-  const { data: course, isLoading } = useGetInstructorCourseByIdQuery(id);
+  const navigate = useNavigate();
+  const {
+    data: course,
+    isLoading,
+    isError,
+  } = useGetInstructorCourseByIdQuery(id, { skip: !id });
   const [updateCourse, { isLoading: isUpdating }] = useUpdateCourseMutation();
   const [formData, setFormData] = useState(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (course) {
       setFormData({
         title: course.title || "",
-        price: course.price || "",
+        price: course.price ?? "",
         level: course.level || "",
-        categoryId: course.categoryId ? String(course.categoryId) : "",
+        categoryId:
+          course.categoryId != null ? String(course.categoryId) : "",
         thumbnail: course.thumbnail || "",
         description: course.description || "",
-        duration: course.duration || "",
-        isPublished: !!course.isPublished,
+        duration: course.duration ?? "",
+        isPublished: Boolean(course.isPublished),
       });
     }
   }, [course]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [name]: type === "checkbox" ? checked : value,
-    });
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -41,150 +54,208 @@ const EditCourse = () => {
       const payload = {
         ...formData,
         price: Number(formData.price),
-        duration: Number(formData.duration),
+        duration: Number(formData.duration) || 0,
         categoryId: Number(formData.categoryId),
       };
       await updateCourse({ id, ...payload }).unwrap();
-      alert("Course updated successfully!");
+      toast.success("Course updated successfully!");
       navigate("/instructor/courses");
-    } catch (err) {
-      alert("Failed to update course");
+    } catch (error) {
+      toast.error(error?.data?.message || "Failed to update course");
     }
   };
 
-  if (isLoading || !formData) return <div>Loading...</div>;
+  if (isLoading) {
+    return <LoadingSpinner label="Loading course details..." />;
+  }
+
+  if (isError || !formData) {
+    return (
+      <div className="rounded-3xl border bg-card p-10 text-center max-w-lg">
+        <h2 className="font-display font-bold text-xl mb-2">
+          Unable to Load Course
+        </h2>
+        <p className="text-sm text-muted-foreground mb-5">
+          We couldn&apos;t load this course for editing.
+        </p>
+        <Button asChild variant="outline">
+          <Link to="/instructor/courses">Back to My Courses</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 bg-white rounded-lg shadow mt-10">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">Edit Course</h2>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Course Title
-            </label>
-            <input
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <Link
+          to="/instructor/courses"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline mb-2"
+        >
+          <ArrowLeft className="size-3.5" />
+          Back to My Courses
+        </Link>
+        <h1 className="font-display font-extrabold text-2xl sm:text-3xl">
+          Edit Course
+        </h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Update course pricing, category, visibility, and description.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-3xl border bg-card p-6 sm:p-8 shadow-2xs space-y-5"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-2">
+            <Label htmlFor="title">Course Title</Label>
+            <Input
+              id="title"
               type="text"
               name="title"
               value={formData.title}
               onChange={handleChange}
               placeholder="Enter course title"
+              className="h-11 rounded-xl bg-background"
               required
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Price ($)
-            </label>
-            <input
+
+          <div className="space-y-2">
+            <Label htmlFor="price">Price (USD $)</Label>
+            <Input
+              id="price"
               type="number"
               name="price"
+              min="0"
+              step="0.01"
               value={formData.price}
               onChange={handleChange}
               placeholder="49.99"
+              className="h-11 rounded-xl bg-background"
               required
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2"
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Experience Level
-            </label>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-2">
+            <Label htmlFor="level">Experience Level</Label>
             <select
+              id="level"
               name="level"
               value={formData.level}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2"
+              required
+              className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm capitalize outline-none focus:ring-2 focus:ring-ring/40"
             >
               <option value="">Select Level</option>
-              <option value="beginner">beginner</option>
-              <option value="intermediate">intermediate</option>
-              <option value="advanced">advanced</option>
+              {COURSE_LEVELS.map((lvl) => (
+                <option key={lvl} value={lvl}>
+                  {lvl}
+                </option>
+              ))}
             </select>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Category
-            </label>
+
+          <div className="space-y-2">
+            <Label htmlFor="categoryId">Category</Label>
             <select
+              id="categoryId"
               name="categoryId"
               value={formData.categoryId}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2"
+              required
+              className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/40"
             >
               <option value="">Select Category</option>
-              <option value="1">Web Development</option>
-              <option value="2">Design</option>
-              <option value="3">Marketing</option>
-              <option value="4">AI & Data</option>
+              {CATEGORIES.map((cat) => (
+                <option key={cat.id} value={String(cat.id)}>
+                  {cat.title}
+                </option>
+              ))}
             </select>
           </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Course Image URL
-          </label>
-          <input
-            type="text"
-            name="thumbnail"
-            value={formData.thumbnail}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-2">
+            <Label htmlFor="thumbnail">Cover Thumbnail URL</Label>
+            <Input
+              id="thumbnail"
+              type="text"
+              name="thumbnail"
+              value={formData.thumbnail}
+              onChange={handleChange}
+              placeholder="https://example.com/image.png"
+              className="h-11 rounded-xl bg-background"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="duration">Duration (minutes)</Label>
+            <Input
+              id="duration"
+              type="number"
+              name="duration"
+              min="0"
+              value={formData.duration}
+              onChange={handleChange}
+              placeholder="e.g. 150"
+              className="h-11 rounded-xl bg-background"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="description">Course Description</Label>
+          <Textarea
+            id="description"
+            name="description"
+            rows={5}
+            value={formData.description}
             onChange={handleChange}
-            placeholder="https://example.com/image.png"
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2"
+            placeholder="Enter a detailed description of your course"
+            className="rounded-xl bg-background"
+            required
           />
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Duration (minutes)
-          </label>
-          <input
-            type="number"
-            name="duration"
-            value={formData.duration}
-            onChange={handleChange}
-            placeholder="e.g., 150"
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2"
-          />
-        </div>
-        <div className="flex items-center">
+
+        <label
+          htmlFor="publishCourse"
+          className="flex items-center gap-3 p-4 rounded-2xl border bg-background/50 cursor-pointer select-none"
+        >
           <input
             id="publishCourse"
             name="isPublished"
             type="checkbox"
             checked={formData.isPublished}
             onChange={handleChange}
-            className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+            className="size-4 accent-primary rounded"
           />
-          <label
-            htmlFor="publishCourse"
-            className="ml-2 block text-sm text-gray-700"
+          <div>
+            <p className="text-sm font-semibold">Published in Public Catalog</p>
+            <p className="text-xs text-muted-foreground">
+              Students can discover and enroll when published.
+            </p>
+          </div>
+        </label>
+
+        <div className="flex justify-end gap-3 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate("/instructor/courses")}
+            disabled={isUpdating}
           >
-            Publish this course
-          </label>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isUpdating}>
+            <Save className="size-4" />
+            {isUpdating ? "Saving..." : "Save Changes"}
+          </Button>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Course Description
-          </label>
-          <textarea
-            name="description"
-            rows="4"
-            value={formData.description}
-            onChange={handleChange}
-            placeholder="Enter a detailed description of your course"
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2"
-          ></textarea>
-        </div>
-        <button
-          type="submit"
-          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-md font-medium text-sm"
-          disabled={isUpdating}
-        >
-          {isUpdating ? "Updating..." : "Update Course"}
-        </button>
       </form>
     </div>
   );

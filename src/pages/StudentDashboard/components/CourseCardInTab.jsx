@@ -1,44 +1,63 @@
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 import { TvMinimalPlay } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { COURSE_FALLBACK_IMAGE } from "@/utils/constants";
+import {
+  getInstructorName,
+  handleCourseImageError,
+} from "@/utils/courseHelpers";
 
 function CourseCardInTab({ course }) {
-  const instructorName =
-    typeof course.instructor === "object"
-      ? `${course.instructor.firstname} ${course.instructor.lastname}`
-      : course.instructor;
+  const instructorName = getInstructorName(course?.instructor);
+  const progressValue = Math.min(
+    100,
+    Math.max(0, Number(course?.Enrollments?.[0]?.progress) || 0)
+  );
 
   return (
-    <div className="flex items-center gap-5 p-5 border-2 border-gray-100 rounded-2xl mb-5 flex-col md:flex-row">
-      <img  
-        src={course.thumbnail || "/default-course.jpg"}
-        className="w-48 h-fit rounded-lg"
-        alt="Course image"
-      />
-      <div className="grow">
-        {/* title and instructor */}
+    <div className="flex flex-col md:flex-row items-start md:items-center gap-5 border rounded-2xl p-4 sm:p-5 bg-background/40 hover:border-primary/30 transition-all">
+      <Link
+        to={`/courses/${course.id}/lesson`}
+        className="w-full md:w-48 aspect-video rounded-xl overflow-hidden bg-muted shrink-0 border"
+      >
+        <img
+          src={course?.thumbnail || COURSE_FALLBACK_IMAGE}
+          onError={handleCourseImageError}
+          alt={course?.title || "Course"}
+          className="size-full object-cover"
+        />
+      </Link>
+
+      <div className="flex-1 w-full min-w-0 space-y-2.5">
         <div>
-          <h5 className="text-lg font-semibold">{course.title}</h5>
-          <p className="text-gray-500">By {instructorName}</p>
+          <Link to={`/courses/${course.id}`}>
+            <h4 className="font-display font-bold text-base sm:text-lg hover:text-primary transition-colors line-clamp-1">
+              {course?.title}
+            </h4>
+          </Link>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            by {instructorName}
+          </p>
         </div>
-        {/* title and instructor */}
-        {/* progress */}
-        <div>
-          <div className="flex justify-between -mb-2">
-            <span>Progress</span>
-            <span>{course.Enrollments?.[0].progress}%</span>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Completion</span>
+            <span className="font-bold">{progressValue}%</span>
           </div>
-          <Progress
-            value={course.Enrollments?.[0].progress}
-            className="w-full my-3"
-          />
+          <Progress value={progressValue} className="h-2" />
         </div>
-        {/* progress */}
       </div>
-      <Button className="bg-mainColor border-2 border-gray-50 hover:border-gray-300 hover:bg-white hover:border-2  hover:text-black  ">
-        <TvMinimalPlay />
-        Continue
-      </Button>
+
+      <div className="w-full md:w-auto shrink-0 pt-2 md:pt-0">
+        <Button asChild className="w-full md:w-auto rounded-xl">
+          <Link to={`/courses/${course.id}/lesson`}>
+            <TvMinimalPlay className="size-4" />
+            {progressValue >= 100 ? "Review Lessons" : "Continue"}
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

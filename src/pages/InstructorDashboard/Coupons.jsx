@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import LoadingSpinner from "@/components/common/loadingSpinner";
+import { useStats } from "@/context/statsContext";
 import CouponTable from "./components/CouponTable";
 import StatsCard from "./components/StatsCard";
-import { useStats } from "../../context/statsContext";
-import { Link } from "react-router-dom";
-import LoadingSpinner from "@/components/common/loadingSpinner";
-import { getCoupons, createCoupon, updateCoupon, deleteCoupon as deleteCouponApi } from "./api/couponApi";
+import {
+  getCoupons,
+  deleteCoupon as deleteCouponApi,
+} from "./api/couponApi";
 
 const Coupons = () => {
   const { stats, loading } = useStats();
@@ -15,8 +21,8 @@ const Coupons = () => {
     const fetchCoupons = async () => {
       try {
         const { data } = await getCoupons();
-        setCoupons(data);
-      } catch (e) {
+        setCoupons(Array.isArray(data) ? data : []);
+      } catch {
         setCoupons([]);
       } finally {
         setLoadingCoupons(false);
@@ -25,56 +31,51 @@ const Coupons = () => {
     fetchCoupons();
   }, []);
 
-  const handleCreateCoupon = async (couponData) => {
-    try {
-      const { data } = await createCoupon(couponData);
-      setCoupons((prev) => [...prev, data]);
-    } catch (e) {
-      alert("Failed to create coupon");
-    }
-  };
-
-  const handleEdit = async (coupon) => {
-    // You can open a modal to edit, then call updateCoupon
-    const updatedCoupon = { ...coupon, code: prompt("Edit code:", coupon.code) };
-    try {
-      const { data } = await updateCoupon(coupon.id, updatedCoupon);
-      setCoupons((prev) => prev.map((c) => (c.id === coupon.id ? data : c)));
-    } catch (e) {
-      alert("Failed to update coupon");
-    }
-  };
-
   const handleDelete = async (coupon) => {
-    if (window.confirm("Are you sure you want to delete this coupon?")) {
-      try {
-        await deleteCouponApi(coupon.id);
-        setCoupons((prev) => prev.filter((c) => c.id !== coupon.id));
-      } catch (e) {
-        alert("Failed to delete coupon");
-      }
+    if (
+      !window.confirm(
+        `Delete promotional coupon "${coupon.code}"? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await deleteCouponApi(coupon.id);
+      setCoupons((prev) => prev.filter((c) => c.id !== coupon.id));
+      toast.success(`Coupon "${coupon.code}" deleted`);
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.message || "Failed to delete coupon"
+      );
     }
   };
 
-  if (loading || loadingCoupons) return <LoadingSpinner />;
+  if (loading || loadingCoupons) {
+    return <LoadingSpinner label="Loading promotional coupons..." />;
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Instructor Dashboard</h1>
-        <Link to="/instructor/coupons/new">
-          <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
-            + Create New Coupon
-          </button>
-        </Link>
-      </div>
-      <StatsCard stats={stats} />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display font-extrabold text-2xl sm:text-3xl">
+            Promotional Coupons
+          </h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Create and manage discount codes for your courses
+          </p>
+        </div>
 
-      <CouponTable
-        coupons={coupons}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
+        <Button asChild className="rounded-xl">
+          <Link to="/instructor/coupons/new">
+            <Plus className="size-4" />
+            Create New Coupon
+          </Link>
+        </Button>
+      </div>
+
+      <StatsCard stats={stats} />
+      <CouponTable coupons={coupons} onDelete={handleDelete} />
     </div>
   );
 };

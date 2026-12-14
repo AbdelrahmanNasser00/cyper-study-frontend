@@ -2,21 +2,20 @@ import { baseApi } from "./baseApi";
 
 export const profileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    // Get current user profile
     getProfile: builder.query({
       query: () => "/profile",
+      providesTags: ["Profile"],
     }),
 
-    // Update user profile (name, email, bio, etc.)
     updateProfile: builder.mutation({
       query: (data) => ({
         url: "/profile",
         method: "PUT",
         body: data,
       }),
+      invalidatesTags: ["Profile"],
     }),
 
-    // Update user password
     updatePassword: builder.mutation({
       query: (data) => ({
         url: "/profile/password",
@@ -25,7 +24,6 @@ export const profileApi = baseApi.injectEndpoints({
       }),
     }),
 
-    // Update profile picture (multipart/form-data)
     updateProfilePicture: builder.mutation({
       query: (file) => {
         const formData = new FormData();
@@ -37,6 +35,7 @@ export const profileApi = baseApi.injectEndpoints({
           body: formData,
         };
       },
+      invalidatesTags: ["Profile"],
     }),
   }),
 });

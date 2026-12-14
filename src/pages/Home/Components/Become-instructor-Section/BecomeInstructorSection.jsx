@@ -1,71 +1,83 @@
-import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 function BecomeInstructorSection() {
   return (
-    <section className="py-16 bg-gradient-to-r from-gray-900 to-gray-800 text-white">
-      <div className="container mx-auto px-4">
-        <div className="rounded-2xl overflow-hidden relative">
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1571260899304-425eee4c7efc')] bg-cover bg-center opacity-20"></div>
-          <div className="bg-gradient-to-r from-brand-blue/80 to-transparent absolute inset-0"></div>
-          <div className="p-12 md:p-16 flex flex-col md:flex-row items-center relative z-10">
-            <div className="md:w-1/2 mb-8 md:mb-0">
-              <span className="bg-white/20 text-white px-4 py-1 rounded-full text-sm mb-4 inline-block backdrop-blur-sm">
-                Join Our Team
-              </span>
-              <h2 className="font-poppins font-bold text-3xl md:text-4xl mb-4">
-                Become an Instructor Today
-              </h2>
-              <p className="text-white/90 mb-6 text-lg">
-                Share your knowledge and expertise with thousands of students
-                around the world. Join our instructor community and make a
-                difference.
-              </p>
-              <div className="flex flex-wrap gap-4">
-                <Link to="/join">
-                  <Button
-                    className="bg-white text-[#3a57e8] hover:bg-white/90"
-                    size="lg"
-                  >
-                    Start Teaching Today
-                  </Button>
-                </Link>
-                <Link to="/join">
-                  <Button
-                    variant="outline"
-                    className="bg-transparent border-white text-white hover:bg-white/10"
-                  >
-                    Learn More
-                  </Button>
-                </Link>
-              </div>
+    <section className="py-16 md:py-20">
+      <div className="container">
+        <div className="relative overflow-hidden rounded-3xl bg-hero-mesh text-white p-8 sm:p-12 md:p-16 shadow-xl">
+          <div className="absolute inset-0 bg-grid-subtle pointer-events-none" />
 
-              <div className="flex items-center gap-4 mt-8">
-                <div className="flex -space-x-4">
-                  <img
-                    src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde"
-                    className="w-10 h-10 rounded-full border-2 border-white"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330"
-                    className="w-10 h-10 rounded-full border-2 border-white"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1599566150163-29194dcaad36"
-                    className="w-10 h-10 rounded-full border-2 border-white"
-                  />
-                </div>
-                <span className="text-white/80 text-sm">
-                  Join 75,000+ instructors
-                </span>
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-cyan-200">
+                <Sparkles className="size-3.5 text-amber-400" />
+                Creator Studio
+              </div>
+              <h2 className="font-display font-extrabold text-3xl sm:text-4xl leading-tight">
+                Share Your Expertise &amp; Inspire Global Learners
+              </h2>
+              <p className="text-slate-200/90 text-base sm:text-lg leading-relaxed max-w-xl">
+                Publish structured video courses, issue custom promotional
+                coupons, and track student progress and monthly revenue from one
+                streamlined Instructor Dashboard.
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button
+                  asChild
+                  size="lg"
+                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold shadow-md"
+                >
+                  <Link to="/join">
+                    Start Teaching Today
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                >
+                  <Link to="/about">Learn Our Story</Link>
+                </Button>
               </div>
             </div>
-            <div className="md:w-1/2 md:pl-12">
-              <img
-                src="https://images.unsplash.com/photo-1524178232363-1fb2b075b655"
-                alt="Instructor teaching"
-                className="rounded-lg w-full shadow-xl"
-              />
+
+            <div className="lg:col-span-5 flex lg:justify-end">
+              <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-6 max-w-sm w-full space-y-4">
+                <div className="flex items-center -space-x-3">
+                  <img
+                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+                    alt="Instructor Maya"
+                    className="size-11 rounded-full border-2 border-slate-900 object-cover"
+                  />
+                  <img
+                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80"
+                    alt="Instructor Daniel"
+                    className="size-11 rounded-full border-2 border-slate-900 object-cover"
+                  />
+                  <img
+                    src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=120&q=80"
+                    alt="Instructor Elena"
+                    className="size-11 rounded-full border-2 border-slate-900 object-cover"
+                  />
+                  <span className="size-11 rounded-full border-2 border-slate-900 bg-primary text-xs font-bold flex items-center justify-center">
+                    7.5k+
+                  </span>
+                </div>
+                <div>
+                  <p className="font-display font-bold text-lg">
+                    Join 7,500+ Expert Mentors
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-200/80 mt-1 leading-relaxed">
+                    Build recurring income while helping thousands of students
+                    launch meaningful careers in tech and creative industries.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

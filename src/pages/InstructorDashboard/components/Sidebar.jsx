@@ -1,62 +1,90 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import {
-  BookOpenIcon,
-  HomeIcon,
-  DollarSignIcon,
-   TagIcon,
-  ChevronRightIcon,
+  BookOpen,
+  ChevronRight,
+  DollarSign,
+  LayoutDashboard,
+  PlusCircle,
+  Tag,
 } from "lucide-react";
 
 const navItems = [
   {
-    name: "Dashboard",
+    name: "Overview",
     to: "/instructor/dashboard",
-    icon: <HomeIcon size={18} />,
+    icon: LayoutDashboard,
   },
   {
     name: "My Courses",
     to: "/instructor/courses",
-    icon: <BookOpenIcon size={18} />,
+    icon: BookOpen,
   },
   {
     name: "Earnings",
     to: "/instructor/earnings",
-    icon: <DollarSignIcon size={18} />,
+    icon: DollarSign,
   },
- 
   {
     name: "Coupons",
     to: "/instructor/coupons",
-    icon: < TagIcon size={18} />,
+    icon: Tag,
+    matchPrefix: ["/instructor/coupons", "/instructor/coupon/"],
   },
 ];
 
 const Sidebar = () => {
+  const { pathname } = useLocation();
+
   return (
-    <div className="w-64 bg-white shadow-lg p-4  sticky top-0 overflow-y-auto">
-      <h2 className="text-lg font-bold mb-6">Instructor Panel</h2>
-      <ul className="space-y-2">
-        {navItems.map((item) => (
-          <li key={item.to}>
+    <div className="rounded-3xl border bg-card p-4 sm:p-5 shadow-2xs space-y-4">
+      <div className="hidden lg:block px-2 pb-2 border-b">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-primary">
+          Creator Studio
+        </p>
+        <h2 className="font-display font-bold text-lg text-foreground">
+          Instructor Panel
+        </h2>
+      </div>
+
+      <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const customActive = item.matchPrefix
+            ? item.matchPrefix.some((p) => pathname.startsWith(p))
+            : null;
+
+          return (
             <NavLink
+              key={item.to}
               to={item.to}
-              className={({ isActive }) =>
-                `flex items-center justify-between p-2 rounded transition-all ${
-                  isActive
-                    ? "bg-blue-600 text-white font-semibold"
-                    : "text-gray-700 hover:bg-gray-100"
-                }`
-              }
+              className={({ isActive }) => {
+                const active = customActive ?? isActive;
+                return `flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
+                  active
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`;
+              }}
             >
-              <div className="flex items-center space-x-2">
-                {item.icon}
+              <span className="inline-flex items-center gap-2.5">
+                <Icon className="size-4 shrink-0" />
                 <span>{item.name}</span>
-              </div>
-              <ChevronRightIcon size={16} />
+              </span>
+              <ChevronRight className="hidden lg:block size-4 opacity-60" />
             </NavLink>
-          </li>
-        ))}
-      </ul>
+          );
+        })}
+      </nav>
+
+      <div className="hidden lg:block pt-3 border-t">
+        <NavLink
+          to="/instructor/courses/new"
+          className="flex items-center justify-center gap-2 w-full rounded-xl border border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary px-3 py-2.5 text-xs font-semibold transition-colors"
+        >
+          <PlusCircle className="size-4" />
+          New Course
+        </NavLink>
+      </div>
     </div>
   );
 };

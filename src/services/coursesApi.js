@@ -5,27 +5,37 @@ export const coursesApi = baseApi.injectEndpoints({
     // Public routes
     getAllCourses: builder.query({
       query: () => ({ url: "courses", method: "GET" }),
+      providesTags: (result) =>
+        Array.isArray(result)
+          ? [
+              ...result.map(({ id }) => ({ type: "Courses", id })),
+              { type: "Courses", id: "LIST" },
+            ]
+          : [{ type: "Courses", id: "LIST" }],
     }),
     getCourseById: builder.query({
       query: (id) => ({ url: `courses/${id}`, method: "GET" }),
+      providesTags: (result, error, id) => [{ type: "Courses", id }],
     }),
     searchCourses: builder.query({
       query: (query) => ({
-        url: `courses/search?query=${query}`,
+        url: `courses/search?query=${encodeURIComponent(query)}`,
         method: "GET",
       }),
     }),
     getCoursesByCategory: builder.query({
       query: (category) => ({
-        url: `categories/${category}`,
+        url: `categories/${encodeURIComponent(category)}`,
         method: "GET",
       }),
+      providesTags: [{ type: "Courses", id: "LIST" }],
     }),
     topCourses: builder.query({
-      query: (limit = 5) => ({
+      query: (limit = 4) => ({
         url: `courses/top?limit=${limit}`,
         method: "GET",
       }),
+      providesTags: [{ type: "Courses", id: "LIST" }],
     }),
 
     // Instructor routes
@@ -35,19 +45,18 @@ export const coursesApi = baseApi.injectEndpoints({
         method: "POST",
         body: courseData,
       }),
-      invalidatesTags: [{ type: "Courses", id: "LIST" }],
+      invalidatesTags: [{ type: "Courses", id: "LIST" }, "InstructorDashboard"],
     }),
     getInstructorCourses: builder.query({
       query: () => ({ url: "courses/my-courses", method: "GET" }),
       providesTags: (result) =>
-        result
+        Array.isArray(result)
           ? [
               ...result.map(({ id }) => ({ type: "Courses", id })),
               { type: "Courses", id: "LIST" },
             ]
           : [{ type: "Courses", id: "LIST" }],
     }),
-
     getInstructorCourseById: builder.query({
       query: (id) => ({ url: `courses/my-courses/${id}`, method: "GET" }),
       providesTags: (result, error, id) => [{ type: "Courses", id }],
@@ -58,30 +67,44 @@ export const coursesApi = baseApi.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: "Courses", id }],
+      invalidatesTags: (result, error, { id }) => [
+        { type: "Courses", id },
+        { type: "Courses", id: Number(id) },
+        { type: "Courses", id: "LIST" },
+        "InstructorDashboard",
+      ],
     }),
-
     deleteCourse: builder.mutation({
       query: (id) => ({
         url: `courses/my-courses/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: "Courses", id }],
+      invalidatesTags: (result, error, id) => [
+        { type: "Courses", id },
+        { type: "Courses", id: "LIST" },
+        "InstructorDashboard",
+      ],
     }),
 
     // Student routes
     getStudentEnrolledCourses: builder.query({
       query: () => ({ url: "courses/my-enrollments", method: "GET" }),
+      providesTags: ["Enrollments"],
     }),
     getStudentEnrolledCourseById: builder.query({
       query: (courseId) => `courses/my-enrollments/${courseId}`,
-      transformResponse: (response) => {
-        return {
-          isEnrolled: response.Enrollments && response.Enrollments.length > 0,
-          course: response,
-        };
-      },
+      transformResponse: (response) => ({
+        isEnrolled: Boolean(
+          response?.Enrollments && response.Enrollments.length > 0
+        ),
+        course: response || null,
+      }),
+      providesTags: (result, error, courseId) => [
+        "Enrollments",
+        { type: "Enrollments", id: courseId },
+      ],
     }),
+
     // Progress routes
     makeLessonAsCompleted: builder.mutation({
       query: (course) => ({
@@ -89,13 +112,17 @@ export const coursesApi = baseApi.injectEndpoints({
         method: "POST",
         body: course,
       }),
+      invalidatesTags: ["Progress", "Enrollments", "Lesson"],
     }),
-
     getProgress: builder.query({
       query: (courseId) => ({
         url: `progress/course-progress/${courseId}`,
         method: "GET",
       }),
+      providesTags: (result, error, courseId) => [
+        "Progress",
+        { type: "Progress", id: courseId },
+      ],
     }),
   }),
 });

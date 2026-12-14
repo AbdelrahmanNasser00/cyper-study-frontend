@@ -1,29 +1,38 @@
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import BrandLogo from "@/components/common/BrandLogo";
 
 export const RegistrationSuccess = ({ onNavigate }) => (
-  <div className="min-h-screen flex w-full justify-center items-center">
-    <div className="max-w-md w-full px-4 py-12">
-      <Card className="shadow-lg border-none">
-        <CardContent className="pt-6">
-          <div className="flex flex-col items-center justify-center space-y-4 text-center">
-            <div className="rounded-full bg-green-100 p-3">
-              <CheckCircle className="h-10 w-10 text-green-600" />
-            </div>
-            <h2 className="text-2xl font-bold">Registration Successful!</h2>
-            <p className="text-muted-foreground">
-              Your account has been created successfully. You can now log in to
-              access your account.
-            </p>
-            <Button
-              className="mt-4 bg-indigo-600 hover:bg-indigo-500 cursor-pointer"
-              onClick={onNavigate}>
-              Go to Login
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+  <div className="min-h-dvh flex items-center justify-center bg-background p-4">
+    <Card className="w-full max-w-md rounded-3xl border shadow-lg text-center p-4">
+      <CardHeader className="space-y-3">
+        <div className="flex justify-center mb-2">
+          <BrandLogo />
+        </div>
+        <div className="mx-auto size-14 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+          <CheckCircle2 className="size-8" />
+        </div>
+        <CardTitle className="font-display text-2xl font-extrabold">
+          Account Created!
+        </CardTitle>
+        <CardDescription className="text-sm">
+          Your Cyber Study account is ready. Sign in now to start exploring
+          courses and tracking your progress.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button onClick={onNavigate} size="lg" className="w-full rounded-xl">
+          Continue to Sign In
+          <ArrowRight className="size-4" />
+        </Button>
+      </CardContent>
+    </Card>
   </div>
 );

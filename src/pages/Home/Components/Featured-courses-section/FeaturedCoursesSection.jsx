@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
+import { ArrowRight, BookOpen, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Loader2, AlertCircle } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import CourseCard from "@/components/common/CourseCard";
 import { useTopCoursesQuery } from "@/services/coursesApi";
 
@@ -8,71 +9,95 @@ function FeaturedCoursesSection() {
   const {
     data: topCourses = [],
     isLoading,
-    isError,
     error,
-  } = useTopCoursesQuery();
+    refetch,
+  } = useTopCoursesQuery(4);
 
   return (
-    <section className="py-16 bg-white">
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col md:flex-row justify-between items-center mb-10">
+    <section className="py-16 md:py-20 bg-card/40 border-y border-border/60">
+      <div className="container">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <span className="bg-[#00c1d4]/10 text-[#00c1d4] px-4 py-1 rounded-full text-sm mb-3 inline-block">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary mb-2">
+              Handpicked Catalog
+            </p>
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl md:text-4xl text-foreground">
               Featured Courses
-            </span>
-            <h2 className="font-poppins font-bold text-3xl mb-2">
-              Most Popular Courses
             </h2>
-            <p className="text-muted-foreground">
-              Learn from expert instructors with real-world experience
+            <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-xl">
+              Highest-rated programs chosen by learners to build job-ready
+              capabilities.
             </p>
           </div>
+
+          <Button asChild variant="outline" className="w-fit shrink-0">
+            <Link to="/courses">
+              View All Courses
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
         </div>
 
         {isLoading && (
-          <div className="flex flex-col items-center justify-center py-12">
-            <Loader2 className="h-12 w-12 animate-spin text-[#00c1d4]" />
-            <p className="mt-4 text-gray-600">Loading featured courses...</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="rounded-2xl border bg-card overflow-hidden p-4 space-y-3"
+              >
+                <Skeleton className="w-full aspect-video rounded-xl" />
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-5 w-4/5" />
+                <Skeleton className="h-4 w-1/2" />
+                <div className="pt-2 flex justify-between">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-5 w-14" />
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
-        {isError && (
-          <div className="flex flex-col items-center justify-center py-12 bg-red-50 rounded-lg">
-            <AlertCircle className="h-12 w-12 text-red-500" />
-            <p className="mt-4 text-red-600 font-medium">
-              Failed to load featured courses
+        {error && !isLoading && (
+          <div className="rounded-2xl border border-border bg-card p-10 text-center max-w-lg mx-auto">
+            <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+              <BookOpen className="size-6" />
+            </div>
+            <h3 className="font-display font-bold text-lg mb-1">
+              Unable to Load Featured Courses
+            </h3>
+            <p className="text-sm text-muted-foreground mb-5">
+              Make sure the backend API server is reachable, then retry loading
+              the catalog.
             </p>
-            <p className="text-sm text-red-500 mt-2">
-              {error?.data?.message || "Please try again later"}
-            </p>
-            <Button
-              variant="outline"
-              className="mt-4 text-red-500 border-red-300 hover:bg-red-50"
-              onClick={() => window.location.reload()}>
-              Retry
+            <Button onClick={() => refetch()} variant="outline" size="sm">
+              <RefreshCw className="size-4" />
+              Try Again
             </Button>
           </div>
         )}
 
-        {!isLoading && !isError && (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {topCourses.map((course) => (
-                <CourseCard key={course.id} {...course} />
-              ))}
-            </div>
+        {!isLoading && !error && topCourses.length === 0 && (
+          <div className="rounded-2xl border bg-card p-10 text-center max-w-lg mx-auto">
+            <h3 className="font-display font-bold text-lg mb-1">
+              New Courses Arriving Soon
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Instructors are publishing new programs. Check the full catalog
+              for available tracks.
+            </p>
+            <Button asChild size="sm">
+              <Link to="/courses">Browse Catalog</Link>
+            </Button>
+          </div>
+        )}
 
-            <div className="mt-8 text-center md:hidden">
-              <Link to="/courses" className="mt-4">
-                <Button
-                  variant="outline"
-                  className="flex items-center gap-2 mx-auto">
-                  View All Courses
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-            </div>
-          </>
+        {!isLoading && !error && topCourses.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {topCourses.slice(0, 4).map((course) => (
+              <CourseCard key={course.id} {...course} />
+            ))}
+          </div>
         )}
       </div>
     </section>

@@ -1,24 +1,28 @@
 import TestimonialCard from "@/components/common/TestimonialCard";
 
-function TestimonialsSection({ testimonials }) {
+function TestimonialsSection({ testimonials = [] }) {
   return (
-    <section className="py-16 bg-gray-50">
-      <div className="container mx-auto px-4">
-        <div className="mb-10 text-center">
-          <span className="bg-purple-500/10 text-purple-500 px-4 py-1 rounded-full text-sm mb-3 inline-block">
-            Testimonials
-          </span>
-          <h2 className="font-poppins font-bold text-3xl mb-2">
-            What Our Students Say
+    <section className="py-16 md:py-20 bg-card/40 border-y border-border/60">
+      <div className="container">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <p className="text-xs font-bold uppercase tracking-widest text-primary mb-2">
+            Learner Outcomes
+          </p>
+          <h2 className="font-display font-extrabold text-2xl sm:text-3xl md:text-4xl text-foreground mb-3">
+            Trusted by Ambitious Learners
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Thousands of satisfied learners worldwide share their experiences
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Hear how students used Cyber Study tracks to earn promotions,
+            switch disciplines, and ship real-world projects.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {testimonials.map((testimonial, index) => (
-            <TestimonialCard key={index} {...testimonial} />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {testimonials.map((testimonial) => (
+            <TestimonialCard
+              key={testimonial.id || testimonial.name}
+              {...testimonial}
+            />
           ))}
         </div>
       </div>

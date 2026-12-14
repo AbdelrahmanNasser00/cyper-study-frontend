@@ -1,51 +1,65 @@
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
-import { CirclePlay } from "lucide-react";
 import { Link } from "react-router-dom";
+import { PlayCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { COURSE_FALLBACK_IMAGE } from "@/utils/constants";
+import {
+  getInstructorName,
+  handleCourseImageError,
+} from "@/utils/courseHelpers";
 
 function LearnCourseCard({ course }) {
-  const instructorName =
-    typeof course.instructor === "object"
-      ? `${course.instructor.firstname} ${course.instructor.lastname}`
-      : course.instructor;
+  const instructorName = getInstructorName(course?.instructor);
+  const progressValue = Math.min(
+    100,
+    Math.max(0, Number(course?.Enrollments?.[0]?.progress) || 0)
+  );
 
   return (
-    <div className="border-2 border-gray-100 shadow-lg rounded-2xl transition hover:-translate-y-1">
-      <div className="w-full h-64 rounded-t-2xl overflow-hidden relative">
+    <div className="group flex flex-col rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs hover:shadow-lg hover:border-primary/30 transition-all duration-300">
+      <Link
+        to={`/courses/${course.id}/lesson`}
+        className="relative aspect-video bg-muted overflow-hidden block"
+      >
         <img
-          className="w-full h-full object-fill"
-          src={course.thumbnail || "/default-course.jpg"}
-          alt="course image"
+          src={course?.thumbnail || COURSE_FALLBACK_IMAGE}
+          onError={handleCourseImageError}
+          alt={course?.title || "Course"}
+          className="size-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
-      </div>
-      <div className="p-6">
-        <div className="mb-3">
-          <h4 className="text-lg font-semibold">{course.title}</h4>
-          <span className="text-gray-500">By {instructorName}</span>
+      </Link>
+
+      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+        <div>
+          <h3 className="font-display font-bold text-base sm:text-lg line-clamp-1 group-hover:text-primary transition-colors">
+            {course?.title}
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            by {instructorName}
+          </p>
         </div>
-        {/* progress */}
-        <div className="mb-10">
-          <div className="flex justify-between -mb-2">
-            <span className="font-semibold">Progress</span>
-            <span className="font-semibold">
-              {course.Enrollments?.[0].progress}%
-            </span>
+
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground font-medium">Progress</span>
+            <span className="font-bold text-foreground">{progressValue}%</span>
           </div>
-          <Progress
-            value={course.Enrollments?.[0].progress}
-            className="w-full my-3"
-          />
-          <div className="-mt-2">
-            {course.completedLessons} of {course.totalLessons} lessons completed
-          </div>
-        </div>
-        {/* progress */}
-        <Link to={`/courses/${course.id}/lesson`}>
-          <Button className="w-full bg-mainColor hover:bg-white hover:text-black hover:border-2 hover:border-gray-100">
-            <CirclePlay />
-            <span>Continue Learning</span>
+          <Progress value={progressValue} className="h-2" />
+
+          {course?.totalLessons != null && (
+            <p className="text-xs text-muted-foreground">
+              {course.completedLessons ?? 0} of {course.totalLessons} lessons
+              completed
+            </p>
+          )}
+
+          <Button asChild className="w-full rounded-xl mt-2" size="sm">
+            <Link to={`/courses/${course.id}/lesson`}>
+              <PlayCircle className="size-4" />
+              {progressValue > 0 ? "Resume Lesson" : "Start Course"}
+            </Link>
           </Button>
-        </Link>
+        </div>
       </div>
     </div>
   );

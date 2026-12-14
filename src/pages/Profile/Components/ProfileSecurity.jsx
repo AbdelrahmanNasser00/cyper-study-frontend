@@ -1,13 +1,17 @@
-import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { useUpdatePasswordMutation } from "../../../services/profileApi";
+import { toast } from "sonner";
+import { KeyRound, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useUpdatePasswordMutation } from "@/services/profileApi";
 
 function ProfileSecurity() {
   const [password, setPassword] = useState("");
-  const [newPassword, setnewPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [errors, setErrors] = useState({});
-  const [updatePassword, { isLoading }] = useUpdatePasswordMutation(); // Use the mutation
+  const [updatePassword, { isLoading }] = useUpdatePasswordMutation();
 
   function validateForm() {
     const newErrors = {};
@@ -17,6 +21,11 @@ function ProfileSecurity() {
     }
     if (!newPassword) {
       newErrors.newPassword = "New password is required.";
+    } else if (newPassword.length < 6) {
+      newErrors.newPassword = "New password must be at least 6 characters.";
+    } else if (newPassword === password) {
+      newErrors.newPassword =
+        "New password must be different from your current password.";
     }
     if (!confirmNewPassword) {
       newErrors.confirmNewPassword = "Please confirm your new password.";
@@ -30,86 +39,99 @@ function ProfileSecurity() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (validateForm()) {
-      try {
-        await updatePassword({
-          currentPassword: password,
-          newPassword,
-        }).unwrap();
-        alert("Password updated successfully!");
-        setPassword("");
-        setnewPassword("");
-        setConfirmNewPassword("");
-        setErrors({});
-      } catch (error) {
-        console.error("Error updating password:", error);
-        alert("Failed to update password. Please try again.");
-      }
+    if (!validateForm()) return;
+
+    try {
+      await updatePassword({
+        currentPassword: password,
+        newPassword,
+      }).unwrap();
+      toast.success("Password updated successfully");
+      setPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setErrors({});
+    } catch (error) {
+      toast.error(
+        error?.data?.message ||
+          "Failed to update password. Please verify your current password."
+      );
     }
   }
 
   return (
-    <div className="p-5 border-2 border-gray-100 rounded-2xl">
-      {/* text */}
-      <div>
-        <h3 className="text-2xl font-semibold">Security Settings</h3>
-        <h5 className="text-gray-400">Manage your account security</h5>
+    <div className="rounded-3xl border bg-card p-6 sm:p-8 shadow-2xs space-y-6">
+      <div className="pb-5 border-b flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-display font-bold text-xl sm:text-2xl">
+            Password &amp; Security
+          </h2>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Keep your account protected with a strong, unique password.
+          </p>
+        </div>
+        <span className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <ShieldCheck className="size-5" />
+        </span>
       </div>
-      <h4 className="my-5 text-lg font-semibold">Change Password</h4>
-      <form onSubmit={handleSubmit}>
-        <div className="mb-5">
-          <label htmlFor="password">Current Password:</label>
-          <input
-            id="password"
+
+      <form onSubmit={handleSubmit} className="space-y-5 max-w-lg">
+        <div className="space-y-2">
+          <Label htmlFor="current-password">Current Password</Label>
+          <Input
+            id="current-password"
             type="password"
-            className="border-2 mt-1 border-gray-200 block w-full p-2 rounded-lg"
-            placeholder="Enter your password"
+            placeholder="Enter your current password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            className="h-11 rounded-xl bg-background"
           />
           {errors.password && (
-            <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+            <p className="text-xs font-medium text-destructive">
+              {errors.password}
+            </p>
           )}
         </div>
-        <div className="mb-5">
-          <label htmlFor="new_password">New Password:</label>
-          <input
-            id="new_password"
+
+        <div className="space-y-2">
+          <Label htmlFor="new-password">New Password</Label>
+          <Input
+            id="new-password"
             type="password"
-            className="border-2 mt-1 border-gray-200 block w-full p-2 rounded-lg"
-            placeholder="Enter your new password"
+            placeholder="At least 6 characters"
             value={newPassword}
-            onChange={(e) => setnewPassword(e.target.value)}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="h-11 rounded-xl bg-background"
           />
           {errors.newPassword && (
-            <p className="text-red-500 text-sm mt-1">{errors.newPassword}</p>
+            <p className="text-xs font-medium text-destructive">
+              {errors.newPassword}
+            </p>
           )}
         </div>
-        <div className="mb-5">
-          <label htmlFor="confirm_password">Confirm New Password:</label>
-          <input
-            id="confirm_password"
+
+        <div className="space-y-2">
+          <Label htmlFor="confirm-password">Confirm New Password</Label>
+          <Input
+            id="confirm-password"
             type="password"
-            className="border-2 mt-1 border-gray-200 block w-full p-2 rounded-lg"
-            placeholder="Confirm your new password"
+            placeholder="Repeat your new password"
             value={confirmNewPassword}
             onChange={(e) => setConfirmNewPassword(e.target.value)}
+            className="h-11 rounded-xl bg-background"
           />
           {errors.confirmNewPassword && (
-            <p className="text-red-500 text-sm mt-1">
+            <p className="text-xs font-medium text-destructive">
               {errors.confirmNewPassword}
             </p>
           )}
         </div>
-        <Button
-          type="submit"
-          className="bg-mainColor border-2 border-gray-50 hover:border-gray-300 hover:bg-white hover:border-2 hover:text-black"
-          disabled={isLoading}
-        >
-          {isLoading ? "Updating..." : "Update"}
+
+        <Button type="submit" disabled={isLoading} className="rounded-xl">
+          <KeyRound className="size-4" />
+          {isLoading ? "Updating Password..." : "Update Password"}
         </Button>
       </form>
-      {/* text */}
     </div>
   );
 }
